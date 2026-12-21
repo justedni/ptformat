@@ -1,0 +1,48 @@
+#!/bin/sh
+
+[ -e ../../tests.sh ] && . ../../tests.sh
+
+# MIDI track names come from the MIDI track list (0x1058), not from the list
+# of all tracks (0x2519): the aux track before them must not shift the names,
+# the instrument track counts as a MIDI track, and the MIDI track without
+# clips (Midi Empty, index 2) keeps its index.
+NAME="PT10 MIDI track names"
+FILE=../../bins/MidiTrackNames.ptx
+EXPECT='ProTools 10 Session: Samplerate = 48000Hz
+Target samplerate = 48000
+
+1 wavs, 1 regions, 1 active regions
+
+Audio file (WAV#) @ offset, length:
+`Audio Clip-SGNa_01.wav` w(0) @ 0, 1152000
+
+Region (Region#) (WAV#) @ into-sample, length:
+`Audio Clip-SGNa_01-01` r(0) w(0) @ 96000, 48000
+
+MIDI Region (Region#) @ into-sample, length:
+`Inst Synth-01` r(0) @ 0, 11520000
+    MIDI: n(62) v(80) @ 1920000, 3840000
+    MIDI: n(62) v(80) @ 7680000, 1920000
+    MIDI: n(62) v(80) @ 9600000, 1920000
+`Midi A-01` r(1) @ 0, 15360000
+    MIDI: n(60) v(80) @ 3840000, 1920000
+    MIDI: n(60) v(80) @ 7680000, 1920000
+    MIDI: n(60) v(80) @ 11520000, 1920000
+`Midi B-01` r(2) @ 0, 15360000
+    MIDI: n(64) v(80) @ 0, 3840000
+    MIDI: n(64) v(80) @ 5760000, 1920000
+    MIDI: n(64) v(80) @ 9600000, 1920000
+    MIDI: n(64) v(80) @ 11520000, 1920000
+
+Track name (Track#) (Region#) @ Absolute:
+`Audio Clip` t(0) r(0) @ 0
+
+MIDI Track name (MIDITrack#) (MIDIRegion#) @ Absolute:
+`Midi A` mt(0) mr(1) @ 0
+`Inst Synth` mt(1) mr(0) @ 3840000
+`Midi B` mt(3) mr(2) @ 11520000
+
+Track name (Track#) (WAV filename) @ Absolute + Into-sample, Length:
+`Audio Clip` t(0) (Audio Clip-SGNa_01.wav) @ 0 + 96000, 48000'
+
+run_test

@@ -998,9 +998,34 @@ PTFFormat::parserest(void) {
 		}
 	}
 
-	// Reparse from scratch to exclude audio tracks from all tracks to get midi tracks
+	// MIDI tracks: 0x1058 lists them in the order its placements use
+	// (see parsemidi), each 0x1057 starting with the track name.
+	bool midi_tracks_listed = false;
 	for (vector<PTFFormat::block_t>::iterator b = blocks.begin();
 			b != blocks.end(); ++b) {
+		if (b->content_type == 0x1058) {
+			mindex = 0;
+			for (vector<PTFFormat::block_t>::iterator c = b->child.begin();
+					c != b->child.end(); ++c) {
+				if (c->content_type == 0x1057) {
+					// Add a dummy region for now
+					region_t r (65535);
+					track_t t (mindex++);
+					t.name = parsestring(c->offset + 2);
+					t.reg = r;
+					_miditracks.push_back(t);
+				}
+			}
+			midi_tracks_listed = true;
+			break;
+		}
+	}
+
+	// Otherwise reparse from scratch to exclude audio tracks from all tracks
+	// to get midi tracks. 0x2519 lists every track type, so aux, master and
+	// instrument tracks can shift the names.
+	for (vector<PTFFormat::block_t>::iterator b = blocks.begin();
+			!midi_tracks_listed && b != blocks.end(); ++b) {
 		if (b->content_type == 0x2519) {
 			tindex = 0;
 			mindex = 0;
