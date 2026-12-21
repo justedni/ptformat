@@ -23,9 +23,27 @@
 #include <inttypes.h> // PRIxyy
 #include <cstdio>
 #include <stdlib.h>
+#include <string>
 
 using namespace std;
 using std::string;
+
+static std::string
+fadeshape(const PTFFormat::fade_shape_t& s) {
+	char buf[32];
+	switch (s.type) {
+	case 0:
+		return "Standard";
+	case 1:
+		return "S-Curve";
+	case 2:
+		// Pro Tools numbers its preset curves 1 to 7
+		snprintf(buf, sizeof(buf), "Preset %d", s.preset + 4);
+		return buf;
+	}
+	snprintf(buf, sizeof(buf), "type %d", s.type);
+	return buf;
+}
 
 int main (int argc, char **argv) {
 	PTFFormat ptf;
@@ -146,6 +164,19 @@ int main (int argc, char **argv) {
 				a->reg.sampleoffset,
 				a->reg.length
 				);
+		}
+
+		if (!ptf.fades().empty()) {
+			printf("\nFades (Track#) kind @ Start, Length (cut) slope, in shape / out shape:\n");
+			for (vector<PTFFormat::fade_t>::const_iterator
+					f = ptf.fades().begin();
+					f != ptf.fades().end(); ++f) {
+				const char *kind = f->kind == 1 ? "crossfade" : f->kind == 2 ? "fade-out" : f->kind == 3 ? "fade-in" : "unknown";
+				const char *slope = f->slope == 1 ? "Equal Power" : f->slope == 2 ? "Equal Gain" : "slope ?";
+				printf("t(%d) %s @ %" PRId64 ", %" PRId64 " (cut %" PRId64 ") %s, %s / %s\n",
+					f->track, kind, f->start, f->length, f->cut, slope,
+					fadeshape(f->in).c_str(), fadeshape(f->out).c_str());
+			}
 		}
 		break;
 	}

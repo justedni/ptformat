@@ -280,6 +280,7 @@ PTFFormat::cleanup(void) {
 	_midiregions.clear();
 	_tracks.clear();
 	_miditracks.clear();
+	_fades.clear();
 	free_all_blocks();
 }
 
@@ -565,7 +566,7 @@ PTFFormat::parse_block_at(uint32_t pos, struct block_t *block, struct block_t *p
 
 	/* Skip block header and possibly a 4 byte count */
 	i = (block->content_type == 0x1004) ? 13 : 1;
-	for (; (i < block->block_size) && (pos + i + childjump < max); i += childjump ? childjump : 1) {
+	for (; (i < block->block_size) && (pos + i < max); i += childjump ? childjump : 1) {
 		int p = pos + i;
 		struct block_t bchild;
 		childjump = 0;
@@ -654,6 +655,7 @@ PTFFormat::parse(void) {
 		return -4;
 	if (!parsemidi())
 		return -5;
+	parsefades();
 	return 0;
 }
 
@@ -873,6 +875,154 @@ PTFFormat::parse_three_point(uint32_t j, uint64_t& start, uint64_t& offset, uint
 		start = 0;
 		break;
 	}
+}
+
+static uint64_t
+le_read_n(const unsigned char *buf, int n) {
+	uint64_t v = 0;
+	for (int i = n - 1; i >= 0; i--)
+		v = (v << 8) | buf[i];
+	return v;
+}
+
+const PTFFormat::block_t*
+PTFFormat::find_block(const std::vector<block_t>& blks, uint16_t ctype) const {
+	for (std::vector<block_t>::const_iterator b = blks.begin(); b != blks.end(); ++b)
+		if (b->content_type == ctype)
+			return &*b;
+	return NULL;
+}
+
+bool
+PTFFormat::parse_fade_entry(uint32_t sizes, uint32_t vals, uint32_t end, uint32_t kindpos, fade_t& f) {
+	if (sizes >= _len)
+		return false;
+	int nx = _ptfunxored[sizes] >> 4;
+	int ny = _ptfunxored[sizes] & 0x0f;
+	uint32_t kp = kindpos ? kindpos : vals + nx + ny;
+	if (nx > 5 || ny > 5 || vals + nx + ny > end || (!kindpos && kp >= end) || kp >= _len)
+		return false;
+	f.start = (int64_t)le_read_n(&_ptfunxored[vals], nx);
+	f.length = (int64_t)le_read_n(&_ptfunxored[vals + nx], ny);
+	f.kind = _ptfunxored[kp];
+	return true;
+}
+
+PTFFormat::fade_shape_t
+PTFFormat::parse_fade_shape(uint32_t p, uint32_t end) {
+	fade_shape_t s;
+	if (p + 3 > end || p + 3 > _len)
+		return s;
+	s.type = _ptfunxored[p];
+	s.preset = (int16_t)u_endian_read2(&_ptfunxored[p + 1], is_bigendian);
+	return s;
+}
+
+void
+PTFFormat::parsefades(void) {
+	std::vector<fade_t> list;
+	std::vector<bool> valid;
+	const block_t *fl;
+
+	if ((fl = find_block(blocks, 0x2630))) {
+		for (std::vector<block_t>::const_iterator f = fl->child.begin(); f != fl->child.end(); ++f) {
+			if (f->content_type != 0x262f)
+				continue;
+
+			fade_t fe;
+			uint32_t end = f->offset + f->block_size;
+			bool ok = f->block_size >= 12 && parse_fade_entry(f->offset + 7, f->offset + 10, end, 0, fe);
+			if (ok) {
+				uint32_t kp = f->offset + 10 + (_ptfunxored[f->offset + 7] >> 4) + (_ptfunxored[f->offset + 7] & 0x0f);
+				fe.slope = kp + 1 < end ? _ptfunxored[kp + 1] : 0;
+				if (fe.kind == 3)
+					fe.in = parse_fade_shape(kp + 6, end);
+				if (fe.kind == 2)
+					fe.out = parse_fade_shape(kp + 12, end);
+			}
+			list.push_back(fe);
+			valid.push_back(ok);
+		}
+	} else if ((fl = find_block(blocks, 0x100d))) {
+		for (std::vector<block_t>::const_iterator f = fl->child.begin(); f != fl->child.end(); ++f) {
+			if (f->content_type != 0x100a)
+				continue;
+
+			fade_t fe;
+			const block_t *k = find_block(f->child, 0x1008);
+			const block_t *e = k ? find_block(k->child, 0x1007) : NULL;
+			bool ok = e && e->block_size >= 12 &&
+				parse_fade_entry(e->offset + (is_bigendian ? 9 : 8), e->offset + 11,
+						e->offset + e->block_size, k->offset + k->block_size, fe);
+			if (ok) {
+				uint32_t kp = k->offset + k->block_size;
+				uint32_t end = f->offset + f->block_size;
+				fe.slope = kp + 1 < end ? _ptfunxored[kp + 1] : 0;
+				fe.out = parse_fade_shape(kp + 18, end);
+				fe.in = parse_fade_shape(kp + 43, end);
+			}
+			list.push_back(fe);
+			valid.push_back(ok);
+		}
+	}
+
+	for (std::vector<block_t>::const_iterator b = blocks.begin(); b != blocks.end(); ++b) {
+		uint16_t count = 0;
+		if (b->content_type == 0x1054) {
+			// PT7 and later: 0x1054 > 0x1052 (one per track) > 0x1050 > 0x104f
+			for (std::vector<block_t>::const_iterator c = b->child.begin(); c != b->child.end(); ++c) {
+				if (c->content_type != 0x1052)
+					continue;
+				for (std::vector<block_t>::const_iterator d = c->child.begin(); d != c->child.end(); ++d) {
+					const block_t *e = d->content_type == 0x1050 ? find_block(d->child, 0x104f) : NULL;
+					if (!e || e->block_size < 14 || e->offset + e->block_size >= _len ||
+							_ptfunxored[e->offset + e->block_size] != 0x01)
+						continue;
+					uint64_t cut = u_endian_read5(&_ptfunxored[e->offset + (is_bigendian ? 12 : 9)], is_bigendian);
+					add_fade(list, valid, count, u_endian_read4(&_ptfunxored[e->offset + 4], is_bigendian), cut);
+				}
+				count++;
+			}
+			break;
+		}
+		if (b->content_type == 0x1012) {
+			// PT5/6: 0x1012 > 0x1011 (one per track) > 0x100f > 0x100e, the cut is the placement's start
+			for (std::vector<block_t>::const_iterator c = b->child.begin(); c != b->child.end(); ++c) {
+				if (c->content_type != 0x1011)
+					continue;
+				for (std::vector<block_t>::const_iterator d = c->child.begin(); d != c->child.end(); ++d) {
+					if (d->content_type != 0x100f)
+						continue;
+					for (std::vector<block_t>::const_iterator e = d->child.begin(); e != d->child.end(); ++e) {
+						if (e->content_type != 0x100e || e->block_size < 14 || e->offset + e->block_size >= _len ||
+								_ptfunxored[e->offset + e->block_size] != 0x01)
+							continue;
+						int ns = (u_endian_read4(&_ptfunxored[e->offset + 9], is_bigendian) >> 4) & 0x0f;
+						if (ns > 8 || 13u + ns > e->block_size)
+							continue;
+						uint64_t cut = le_read_n(&_ptfunxored[e->offset + 13], ns);
+						add_fade(list, valid, count, u_endian_read4(&_ptfunxored[e->offset + 4], is_bigendian), cut);
+					}
+				}
+				count++;
+			}
+			break;
+		}
+	}
+}
+
+void
+PTFFormat::add_fade(const std::vector<fade_t>& list, const std::vector<bool>& valid, uint16_t track, uint32_t index, uint64_t cut) {
+	if (index >= list.size() || !valid[index])
+		return;
+	fade_t f = list[index];
+	int64_t x = f.start, y = f.length;
+	int64_t pre = y == 0 ? 0 : x;
+	f.track = track;
+	f.cut = (int64_t)(cut * _ratefactor);
+	f.start = (int64_t)(((int64_t)cut - pre) * _ratefactor);
+	f.length = (int64_t)((y == 0 ? x : y) * _ratefactor);
+	_fades.push_back(f);
 }
 
 bool

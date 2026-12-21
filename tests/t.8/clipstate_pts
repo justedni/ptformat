@@ -70,6 +70,9 @@ Track name (Track#) (WAV filename) @ Absolute + Into-sample, Length:
 `Earlier On Top` t(3) (Earlier On Top-SGNa_02.wav) @ 480000 + 0, 96000
 `Earlier On Top` t(3) (Earlier On Top-SGNa_01.wav) @ 528000 + 0, 96000
 `Crossfade` t(4) (Crossfade-SGNa_01.wav) @ 0 + 0, 91200
-`Crossfade` t(4) (Crossfade-SGNa_01.wav) @ 96000 + 96000, 96000'
+`Crossfade` t(4) (Crossfade-SGNa_01.wav) @ 96000 + 96000, 96000
+
+Fades (Track#) kind @ Start, Length (cut) slope, in shape / out shape:
+t(4) crossfade @ 91200, 9600 (cut 91200) Equal Power, Standard / Standard'
 
 run_test

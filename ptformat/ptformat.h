@@ -121,6 +121,27 @@ public:
 		track_t (uint16_t idx = 0) : index (idx), playlist (0), muted (false), overlap (0), hidden_head (0) {}
 	};
 
+	/* Fade shape. type: 0 Standard, 1 S-Curve, 2 Preset Curve.
+	*  preset (Preset Curve): the curve's number in Pro Tools' menu minus 4, -3: most convex, 0: linear, 3: most concave
+	*/
+	struct fade_shape_t {
+		uint8_t type;
+		int16_t preset;
+		fade_shape_t () : type (0), preset (0) {}
+	};
+
+	struct fade_t {
+		uint16_t     track;
+		uint8_t      kind;
+		int64_t      cut;
+		int64_t      start;
+		int64_t      length;
+		uint8_t      slope;
+		fade_shape_t in;
+		fade_shape_t out;
+		fade_t () : track (0), kind (0), cut (0), start (0), length (0), slope (0) {}
+	};
+
 	bool find_track(uint16_t index, track_t& tt) const {
 		std::vector<track_t>::const_iterator begin = _tracks.begin();
 		std::vector<track_t>::const_iterator finish = _tracks.end();
@@ -225,6 +246,7 @@ public:
 	const std::vector<region_t>& midiregions () const { return _midiregions ; }
 	const std::vector<track_t>&  tracks () const { return _tracks ; }
 	const std::vector<track_t>&  miditracks () const { return _miditracks ; }
+	const std::vector<fade_t>&   fades () const { return _fades ; }
 
 	const unsigned char* unxored_data () const { return _ptfunxored; }
 	uint64_t             unxored_size () const { return _len; }
@@ -236,6 +258,7 @@ private:
 	std::vector<region_t> _midiregions;
 	std::vector<track_t>  _tracks;
 	std::vector<track_t>  _miditracks;
+	std::vector<fade_t>   _fades;
 
 	std::string _path;
 
@@ -272,6 +295,11 @@ private:
 	bool parserest(void);
 	bool parseaudio(void);
 	bool parsemidi(void);
+	void parsefades(void);
+	const block_t* find_block(const std::vector<block_t>& blks, uint16_t ctype) const;
+	bool parse_fade_entry(uint32_t sizes, uint32_t vals, uint32_t end, uint32_t kindpos, fade_t& f);
+	fade_shape_t parse_fade_shape(uint32_t p, uint32_t end);
+	void add_fade(const std::vector<fade_t>& list, const std::vector<bool>& valid, uint16_t track, uint32_t index, uint64_t cut);
 	void dump(void);
 	bool parse_block_at(uint32_t pos, struct block_t *b, struct block_t *parent, int level);
 	void dump_block(struct block_t& b, int level);
