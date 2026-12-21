@@ -285,6 +285,7 @@ PTFFormat::cleanup(void) {
 	_tempos.clear();
 	_audio_tracks.clear();
 	_tracklist.clear();
+	_mixer.clear();
 	_meters.clear();
 	_tempos_unread = 0;
 	free_all_blocks();
@@ -664,6 +665,7 @@ PTFFormat::parse(void) {
 	parsefades();
 	parsetempo();
 	parsetracklist();
+	parsemixer();
 	return 0;
 }
 
@@ -1101,6 +1103,177 @@ PTFFormat::find_views(const block_t& b) const {
 			return v;
 	}
 	return NULL;
+}
+
+void
+PTFFormat::parsemixer(void) {
+	const block_t *mixer = find_block(blocks, 0x2624);
+	if (mixer) {
+		if (_tracklist.empty() || mixer->child.size() != _tracklist.size())
+			return;
+		for (size_t i = 0; i < mixer->child.size(); i++) {
+			const block_t& e = mixer->child[i];
+			mixer_strip_t m;
+			m.name = _tracklist[i].name;
+			if (e.content_type == 0x2620) {
+				const block_t *midi = find_block(e.child, 0x2611);
+				const block_t *p = midi ? find_block(midi->child, 0x260a) : NULL;
+				if (p && (uint64_t)p->offset + 30 <= _len) {
+					m.mute = u_endian_read2(&_ptfunxored[p->offset + 28], is_bigendian) != 0;
+					_mixer.push_back(m);
+				}
+				continue;
+			}
+			const block_t *strip = find_block(e.child, 0x261b);
+			const block_t *io = strip ? find_block(strip->child, 0x260d) : NULL;
+			if (!io)
+				continue;
+			bool output = false, surround = false;
+			int params = 0;
+			for (std::vector<block_t>::const_iterator c = io->child.begin(); c != io->child.end(); ++c) {
+				if (c->content_type == 0x260e) {
+					if (output)
+						break; // a send
+					output = true;
+					if ((uint64_t)c->offset + 6 <= _len)
+						m.active = _ptfunxored[c->offset + 5] != 0;
+				} else if (output && c->content_type == 0x260a && (uint64_t)c->offset + 30 <= _len) {
+					int16_t v = (int16_t)u_endian_read2(&_ptfunxored[c->offset + 28], is_bigendian);
+					if (params == 0)
+						m.volume = v / 10.0;
+					else if (params == 1)
+						m.mute = v != 0;
+					params++;
+				} else if (output && c->content_type == 0x260c) {
+					// One channel's panner: a stereo one has a single parameter, the pan
+					const block_t *pan = NULL;
+					int n = 0;
+					for (std::vector<block_t>::const_iterator p = c->child.begin(); p != c->child.end(); ++p)
+						if (p->content_type == 0x260a) {
+							pan = &*p;
+							n++;
+						}
+					if (n == 1 && (uint64_t)pan->offset + 30 <= _len)
+						m.pans.push_back((int16_t)u_endian_read2(&_ptfunxored[pan->offset + 28], is_bigendian) / 100.0);
+					else if (n > 1)
+						surround = true;
+				}
+			}
+			if (surround)
+				m.pans.clear();
+			if (output && params > 0)
+				_mixer.push_back(m);
+		}
+		return;
+	}
+
+	const block_t *old = find_block(blocks, 0x2009);
+	if (!old)
+		return;
+
+	bool matched = !_tracklist.empty() && old->child.size() == _tracklist.size();
+	for (size_t i = 0; matched && i < old->child.size(); i++) {
+		const uint16_t ct = old->child[i].content_type;
+		const uint16_t type = _tracklist[i].type;
+		matched = (ct == 0x101d && type == 0) || (ct == 0x101f && type == 2) || (ct == 0x101e && type == 5) ||
+			(ct == 0x200f && type == 1) || (ct == 0x2403 && type == 7);
+	}
+	if (matched) {
+		for (size_t i = 0; i < old->child.size(); i++) {
+			const block_t& e = old->child[i];
+			mixer_strip_t m;
+			m.name = _tracklist[i].name;
+			if (e.content_type == 0x200f) {
+				const block_t *b35 = find_block(e.child, 0x2035);
+				const block_t *b36 = b35 ? find_block(b35->child, 0x2036) : NULL;
+				if (b36 && (uint64_t)b36->offset + 7 <= _len) {
+					m.mute = _ptfunxored[b36->offset + 6] != 0;
+					_mixer.push_back(m);
+				}
+				continue;
+			}
+			if (e.content_type == 0x2403)
+				continue;
+			// Pans: audio tracks only (the channel count of an aux or master is not known here)
+			size_t nch = 0;
+			if (e.content_type == 0x101d)
+				for (std::vector<audio_track_t>::const_iterator a = _audio_tracks.begin(); a != _audio_tracks.end(); ++a)
+					if (a->name == m.name) {
+						nch = a->channels.size();
+						break;
+					}
+			if (parse_old_strip(e, nch, m))
+				_mixer.push_back(m);
+		}
+		return;
+	}
+
+	// PT5/6: audio strips only
+	std::vector<const block_t*> strips;
+	for (std::vector<block_t>::const_iterator e = old->child.begin(); e != old->child.end(); ++e)
+		if (e->content_type == 0x101d)
+			strips.push_back(&*e);
+	std::vector<std::string> names;
+	std::vector<size_t> nch;
+	if (!_tracklist.empty()) {
+		for (std::vector<tracklist_entry_t>::const_iterator t = _tracklist.begin(); t != _tracklist.end(); ++t) {
+			if (t->type != 0)
+				continue;
+			size_t n = 0;
+			for (std::vector<audio_track_t>::const_iterator a = _audio_tracks.begin(); a != _audio_tracks.end(); ++a)
+				if (a->name == t->name) {
+					n = a->channels.size();
+					break;
+				}
+			names.push_back(t->name);
+			nch.push_back(n);
+		}
+	} else {
+		for (std::vector<audio_track_t>::const_iterator a = _audio_tracks.begin(); a != _audio_tracks.end(); ++a) {
+			names.push_back(a->name);
+			nch.push_back(a->channels.size());
+		}
+	}
+	if (strips.size() != names.size())
+		return;
+	for (size_t i = 0; i < strips.size(); i++) {
+		mixer_strip_t m;
+		m.name = names[i];
+		if (parse_old_strip(*strips[i], nch[i], m))
+			_mixer.push_back(m);
+	}
+}
+
+bool
+PTFFormat::parse_old_strip(const block_t& strip, size_t nch, mixer_strip_t& m) {
+	const block_t *c1c = find_block(strip.child, 0x101c);
+	const block_t *io = c1c ? find_block(c1c->child, 0x1023) : NULL;
+	const block_t *p = io ? find_block(io->child, 0x1029) : NULL;
+	if (!p || (uint64_t)p->offset + 19 > _len || p->block_size < 19)
+		return false;
+	m.volume = (int32_t)u_endian_read4(&_ptfunxored[p->offset + 3], is_bigendian) / 10.0;
+	m.mute = u_endian_read4(&_ptfunxored[p->offset + 7], is_bigendian) != 0;
+	for (size_t c = 0; c < nch && p->block_size >= 19 + 28 * c; c++)
+		m.pans.push_back((int32_t)u_endian_read4(&_ptfunxored[p->offset + 15 + 28 * c], is_bigendian) / 100.0);
+	int n1026 = 0;
+	for (std::vector<block_t>::const_iterator c = io->child.begin(); c != io->child.end(); ++c) {
+		if (c->content_type == 0x1026 && ++n1026 == 2) {
+			if ((uint64_t)c->offset + c->block_size + 1 <= _len)
+				m.active = _ptfunxored[c->offset + c->block_size] != 0;
+			break;
+		}
+	}
+	const block_t *b0b = find_block(strip.child, 0x200b);
+	const block_t *b0a = b0b ? find_block(b0b->child, 0x200a) : NULL;
+	const block_t *b15 = b0a ? find_block(b0a->child, 0x2015) : NULL;
+	if (b15 && !b15->child.empty()) {
+		const block_t& c0 = b15->child.front();
+		if ((uint64_t)c0.offset + c0.block_size + 2 <= _len) {
+			m.has_view = true;
+			m.shown = _ptfunxored[c0.offset + c0.block_size + 1] != 0;
+		}
+	}
+	return true;
 }
 
 void

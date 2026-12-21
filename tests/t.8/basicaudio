@@ -70,6 +70,11 @@ Audio track name: Channels:
 Track list: Type, Name, View:
 0 `4` shown height(97)
 0 `5` shown height(97)
-0 `6` shown height(97)'
+0 `6` shown height(97)
+
+Mixer: Name, Fader (dB), Pans:
+`4` 0.0 pan(0)
+`5` 0.0 pan(0)
+`6` 0.0 pan(0)'
 
 run_test

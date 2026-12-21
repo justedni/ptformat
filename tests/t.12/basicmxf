@@ -32,6 +32,9 @@ Audio track name: Channels:
 `sine`: 0
 
 Track list: Type, Name, View:
-0 `sine` shown height(97)'
+0 `sine` shown height(97)
+
+Mixer: Name, Fader (dB), Pans:
+`sine` 0.0'
 
 run_test

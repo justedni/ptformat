@@ -82,6 +82,13 @@ Track list: Type, Name, View:
 0 `stereoTone` shown height(97)
 1 `MIDI 1` shown height(44)
 1 `MIDI 2` shown height(44)
-1 `MIDI 3` shown height(44)'
+1 `MIDI 3` shown height(44)
+
+Mixer: Name, Fader (dB), Pans:
+`monoTone` 0.0 pan(0)
+`stereoTone` 0.0 pan(-1) pan(1)
+`MIDI 1` 0.0
+`MIDI 2` 0.0
+`MIDI 3` 0.0'
 
 run_test

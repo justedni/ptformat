@@ -58,6 +58,14 @@ Track list: Type, Name, View:
 7 `Inst Synth` shown height(43)
 1 `Midi Empty` shown height(97)
 1 `Midi B` shown height(192)
-5 `Master` shown height(43)'
+5 `Master` shown height(43)
+
+Mixer: Name, Fader (dB), Pans:
+`Audio Clip` 0.0 pan(0)
+`Aux Verb` 0.0 pan(0)
+`Midi A` 0.0
+`Midi Empty` 0.0
+`Midi B` 0.0
+`Master` 0.0'
 
 run_test

@@ -61,6 +61,16 @@ Audio track name: Channels:
 `Bass_L`: 4
 `Bass_R`: 5
 `cymb_L`: 6
-`cymb_R`: 7'
+`cymb_R`: 7
+
+Mixer: Name, Fader (dB), Pans:
+`DR_L` 0.0 pan(-1)
+`DR_R` 0.0 pan(1)
+`Rhodes_L` 0.0 pan(-1)
+`Rhodes_R` 0.0 pan(1)
+`Bass_L` 0.0 pan(-1)
+`Bass_R` 0.0 pan(1)
+`cymb_L` 0.0 pan(-1)
+`cymb_R` 0.0 pan(1)'
 
 run_test

@@ -93,6 +93,9 @@ Audio track name: Channels:
 `Audio 1`: 0
 
 Track list: Type, Name, View:
-0 `Audio 1` shown height(97)'
+0 `Audio 1` shown height(97)
+
+Mixer: Name, Fader (dB), Pans:
+`Audio 1` 0.0 pan(0)'
 
 run_test

@@ -55,6 +55,12 @@ Audio track name: Channels:
 `24000`: 0
 `Audio 1`: 1
 `Audio 2`: 2
-`Audio 3`: 3'
+`Audio 3`: 3
+
+Mixer: Name, Fader (dB), Pans:
+`24000` 0.0 pan(0)
+`Audio 1` 0.0 pan(0)
+`Audio 2` 0.0 pan(0)
+`Audio 3` 0.0 pan(0)'
 
 run_test

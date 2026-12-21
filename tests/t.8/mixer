@@ -1,0 +1,55 @@
+#!/bin/sh
+
+[ -e ../../tests.sh ] && . ../../tests.sh
+
+# Mixer, saved by Pro Tools 8 (old mixer, 0x2009): Loud +3.2 dB, Quiet
+# -12 dB panned 50 left, Stereo's pans 39 left and 59 right, Muted muted,
+# Off inactive, an Aux at -6.2 dB and a muted MIDI track.
+NAME="PT8 mixer"
+FILE=../../bins/Mixer.ptf
+EXPECT='ProTools 8 Session: Samplerate = 48000Hz
+Target samplerate = 48000
+
+0 wavs, 0 regions, 0 active regions
+
+Audio file (WAV#) @ offset, length:
+
+Region (Region#) (WAV#) @ into-sample, length:
+
+MIDI Region (Region#) @ into-sample, length:
+
+Track name (Track#) (Region#) @ Absolute:
+
+MIDI Track name (MIDITrack#) (MIDIRegion#) @ Absolute:
+
+Track name (Track#) (WAV filename) @ Absolute + Into-sample, Length:
+
+Tempo @ Tick: BPM (beat length in ticks):
+@ 0: 120 (960000)
+
+Audio track name: Channels:
+`Loud`: 0
+`Quiet`: 1
+`Stereo`: 2 3
+`Muted`: 4
+`Off`: 5
+
+Track list: Type, Name, View:
+0 `Loud` shown height(97)
+0 `Quiet` shown height(97)
+0 `Stereo` shown height(97)
+0 `Muted` shown height(97)
+0 `Off` shown height(97)
+2 `Aux` shown height(97)
+1 `Midi` shown height(97)
+
+Mixer: Name, Fader (dB), Pans:
+`Loud` 3.2 pan(0)
+`Quiet` -12.0 pan(-0.5)
+`Stereo` 0.0 pan(-0.39) pan(0.59)
+`Muted` 0.0 pan(0) muted
+`Off` 0.0 pan(0) inactive
+`Aux` -6.2
+`Midi` 0.0 muted'
+
+run_test

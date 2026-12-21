@@ -162,6 +162,11 @@ Tempo @ Tick: BPM (beat length in ticks):
 Track list: Type, Name, View:
 1 `MIDI 1` hidden height(154)
 1 `MIDI 2` hidden height(173)
-1 `MIDI 3` hidden height(192)'
+1 `MIDI 3` hidden height(192)
+
+Mixer: Name, Fader (dB), Pans:
+`MIDI 1` 0.0
+`MIDI 2` 0.0
+`MIDI 3` 0.0'
 
 run_test

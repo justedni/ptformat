@@ -225,6 +225,24 @@ int main (int argc, char **argv) {
 				printf("\n");
 			}
 		}
+
+		if (!ptf.mixer().empty()) {
+			printf("\nMixer: Name, Fader (dB), Pans:\n");
+			for (vector<PTFFormat::mixer_strip_t>::const_iterator
+					m = ptf.mixer().begin();
+					m != ptf.mixer().end(); ++m) {
+				printf("`%s` %.1f", m->name.c_str(), m->volume);
+				for (vector<double>::const_iterator p = m->pans.begin(); p != m->pans.end(); ++p)
+					printf(" pan(%g)", *p);
+				if (m->mute)
+					printf(" muted");
+				if (!m->active)
+					printf(" inactive");
+				if (m->has_view && !m->shown)
+					printf(" hidden");
+				printf("\n");
+			}
+		}
 		break;
 	}
 	exit(0);

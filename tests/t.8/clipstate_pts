@@ -83,6 +83,13 @@ Audio track name: Channels:
 `Later On Top`: 1
 `Partial`: 2
 `Earlier On Top`: 3
-`Crossfade`: 4'
+`Crossfade`: 4
+
+Mixer: Name, Fader (dB), Pans:
+`Muted` 0.0 pan(0)
+`Later On Top` 0.0 pan(0)
+`Partial` 0.0 pan(0)
+`Earlier On Top` 0.0 pan(0)
+`Crossfade` 0.0 pan(0)'
 
 run_test

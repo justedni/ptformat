@@ -90,6 +90,13 @@ Track list: Type, Name, View:
 0 `Later On Top` shown height(97)
 0 `Partial` shown height(97)
 0 `Earlier On Top` shown height(97)
-0 `Crossfade` shown height(97)'
+0 `Crossfade` shown height(97)
+
+Mixer: Name, Fader (dB), Pans:
+`Muted` 0.0 pan(0)
+`Later On Top` 0.0 pan(0)
+`Partial` 0.0 pan(0)
+`Earlier On Top` 0.0 pan(0)
+`Crossfade` 0.0 pan(0)'
 
 run_test

@@ -48,6 +48,11 @@ Track name (Track#) (WAV filename) @ Absolute + Into-sample, Length:
 Audio track name: Channels:
 `rhodes`: 0 1
 `bass`: 2 3
-`oerc`: 4 5'
+`oerc`: 4 5
+
+Mixer: Name, Fader (dB), Pans:
+`rhodes` 0.0 pan(-1) pan(1)
+`bass` 0.0 pan(-1) pan(1)
+`oerc` 0.0 pan(-1) pan(1)'
 
 run_test

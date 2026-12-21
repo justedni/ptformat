@@ -58,6 +58,12 @@ Track list: Type, Name, View:
 0 `Track_Name` shown height(61)
 0 `Audio 1` shown height(61)
 0 `Audio 2` shown height(61)
-0 `Audio 3` shown height(61)'
+0 `Audio 3` shown height(61)
+
+Mixer: Name, Fader (dB), Pans:
+`Track_Name` 0.0 pan(-1)
+`Audio 1` 0.0 pan(0)
+`Audio 2` 0.0 pan(-1) pan(1)
+`Audio 3` 0.0 pan(-1) pan(1)'
 
 run_test
