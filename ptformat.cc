@@ -876,7 +876,7 @@ PTFFormat::parse_three_point(uint32_t j, uint64_t& start, uint64_t& offset, uint
 }
 
 bool
-PTFFormat::parse_placement(uint32_t j, uint32_t end, uint64_t& start, uint64_t& length) {
+PTFFormat::parse_placement(uint32_t j, uint32_t end, uint64_t& start, uint64_t& length, uint64_t& hidden) {
 	if (j + 4 > end)
 		return false;
 	uint32_t sizes = u_endian_read4(&_ptfunxored[j], is_bigendian);
@@ -894,7 +894,12 @@ PTFFormat::parse_placement(uint32_t j, uint32_t end, uint64_t& start, uint64_t& 
 	start = 0;
 	for (i = startbytes - 1; i >= 0; i--)
 		start = (start << 8) | _ptfunxored[p + i];
-	p += startbytes + unknownbytes;
+	p += startbytes;
+	// The start of the clip that the clip before it, or a crossfade, covers
+	hidden = 0;
+	for (i = unknownbytes - 1; i >= 0; i--)
+		hidden = (hidden << 8) | _ptfunxored[p + i];
+	p += unknownbytes;
 	length = 0;
 	for (i = lengthbytes - 1; i >= 0; i--)
 		length = (length << 8) | _ptfunxored[p + i];
@@ -1085,11 +1090,12 @@ PTFFormat::parserest(void) {
 										continue;
 									if (!find_region(rawindex, ti.reg))
 										continue;
-									uint64_t pos, plen;
-									if (parse_placement(e->offset + 9, e->offset + e->block_size, pos, plen)) {
+									uint64_t pos, plen, hidden;
+									if (parse_placement(e->offset + 9, e->offset + e->block_size, pos, plen, hidden)) {
 										ti.reg.startpos = (int64_t)(pos * _ratefactor);
 										if (plen)
 											ti.reg.length = (int64_t)(plen * _ratefactor);
+										ti.hidden_head = (int64_t)(hidden * _ratefactor);
 									}
 									if (ti.reg.index != 65535) {
 										_tracks.push_back(ti);
@@ -1146,6 +1152,10 @@ PTFFormat::parserest(void) {
 										continue;
 									}
 									ti.reg.startpos = start * _ratefactor;
+									if (e->block_size > 17) {
+										ti.muted = (_ptfunxored[e->offset + 2] == 0x01);
+										ti.overlap = _ptfunxored[e->offset + 17];
+									}
 									if (ti.reg.index != 65535) {
 										_tracks.push_back(ti);
 									}

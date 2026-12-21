@@ -108,11 +108,19 @@ int main (int argc, char **argv) {
 		for (vector<PTFFormat::track_t>::const_iterator
 				a = ptf.tracks().begin();
 				a != ptf.tracks().end(); ++a) {
-			printf("`%s` t(%d) r(%d) @ %" PRIu64 "\n",
+			printf("`%s` t(%d) r(%d) @ %" PRIu64,
 				a->name.c_str(),
 				a->index,
 				a->reg.index,
 				a->reg.startpos);
+			// Placement state, when it isn't the default
+			if (a->muted)
+				printf(" muted");
+			if (a->overlap == 1 || a->overlap == 2)
+				printf(" overlap(%d)", a->overlap);
+			if (a->hidden_head)
+				printf(" hidden(%" PRId64 ")", a->hidden_head);
+			printf("\n");
 		}
 
 		printf("\nMIDI Track name (MIDITrack#) (MIDIRegion#) @ Absolute:\n");

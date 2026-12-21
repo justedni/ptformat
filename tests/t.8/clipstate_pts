@@ -1,0 +1,75 @@
+#!/bin/sh
+
+[ -e ../../tests.sh ] && . ../../tests.sh
+
+# The same session saved as Pro Tools 5.1-6.9 (Save Copy In from PT8): the
+# start of a region the region before it, or a crossfade, covers is stored
+# as hidden(). E's first second is under F; the region after the crossfade
+# has the fade's second half (0.1 s) hidden. The copy keeps no muted state,
+# and trims C where D covers it.
+NAME="PT8 clip state, saved as Pro Tools 5.1-6.9"
+FILE=../../bins/ClipState.pts
+EXPECT='ProTools 8 Session: Samplerate = 48000Hz
+Target samplerate = 48000
+
+10 wavs, 14 regions, 11 active regions
+
+Audio file (WAV#) @ offset, length:
+`Muted-SGNa_01.wav` w(0) @ 0, 48000
+`Muted-SGNa_02.wav` w(1) @ 0, 48000
+`Later On Top-SGNa_01.wav` w(2) @ 0, 192000
+`Later On Top-SGNa_02.wav` w(3) @ 0, 144000
+`Partial-SGNa_01.wav` w(4) @ 0, 96000
+`Partial-SGNa_02.wav` w(5) @ 0, 96000
+`Earlier On Top-SGNa_01.wav` w(6) @ 0, 96000
+`Earlier On Top-SGNa_02.wav` w(7) @ 0, 96000
+`Crossfade-SGNa_01.wav` w(8) @ 0, 192000
+`Fade psyfYCBTxpfxYJQY.wav` w(9) @ 0, 9600
+
+Region (Region#) (WAV#) @ into-sample, length:
+`Crossfade-SGNa_01` r(0) w(8) @ 0, 192000
+`Crossfade-SGNa_01-01` r(1) w(8) @ 0, 96000
+`Crossfade-SGNa_01-02` r(2) w(8) @ 96000, 96000
+`Earlier On Top-SGNa_01` r(3) w(6) @ 0, 96000
+`Earlier On Top-SGNa_02` r(4) w(7) @ 0, 96000
+`Later On Top-SGNa_01` r(5) w(2) @ 0, 192000
+`Later On Top-SGNa_01-01` r(6) w(2) @ 0, 96000
+`Later On Top-SGNa_01-02` r(7) w(2) @ 144000, 48000
+`Later On Top-SGNa_02` r(8) w(3) @ 0, 144000
+`Later On Top-SGNa_02-01` r(9) w(3) @ 0, 48000
+`Muted-SGNa_01` r(10) w(0) @ 0, 48000
+`Muted-SGNa_02` r(11) w(1) @ 0, 48000
+`Partial-SGNa_01` r(12) w(4) @ 0, 96000
+`Partial-SGNa_02` r(13) w(5) @ 0, 96000
+
+MIDI Region (Region#) @ into-sample, length:
+
+Track name (Track#) (Region#) @ Absolute:
+`Muted` t(0) r(10) @ 48000
+`Muted` t(0) r(11) @ 144000
+`Later On Top` t(1) r(6) @ 0
+`Later On Top` t(1) r(9) @ 96000
+`Later On Top` t(1) r(7) @ 144000
+`Partial` t(2) r(12) @ 240000
+`Partial` t(2) r(13) @ 288000
+`Earlier On Top` t(3) r(4) @ 480000
+`Earlier On Top` t(3) r(3) @ 528000 hidden(48000)
+`Crossfade` t(4) r(1) @ 0
+`Crossfade` t(4) r(2) @ 96000 hidden(4800)
+
+MIDI Track name (MIDITrack#) (MIDIRegion#) @ Absolute:
+
+Track name (Track#) (WAV filename) @ Absolute + Into-sample, Length:
+`Muted` t(0) (Muted-SGNa_01.wav) @ 48000 + 0, 48000
+`Muted` t(0) (Muted-SGNa_02.wav) @ 144000 + 0, 48000
+`Later On Top` t(1) (Later On Top-SGNa_01.wav) @ 0 + 0, 96000
+`Later On Top` t(1) (Later On Top-SGNa_02.wav) @ 96000 + 0, 48000
+`Later On Top` t(1) (Later On Top-SGNa_01.wav) @ 144000 + 144000, 48000
+`Partial` t(2) (Partial-SGNa_01.wav) @ 240000 + 0, 48000
+`Partial` t(2) (Partial-SGNa_02.wav) @ 288000 + 0, 96000
+`Earlier On Top` t(3) (Earlier On Top-SGNa_02.wav) @ 480000 + 0, 96000
+`Earlier On Top` t(3) (Earlier On Top-SGNa_01.wav) @ 528000 + 0, 96000
+`Crossfade` t(4) (Crossfade-SGNa_01.wav) @ 0 + 0, 91200
+`Crossfade` t(4) (Crossfade-SGNa_01.wav) @ 96000 + 96000, 96000'
+
+run_test

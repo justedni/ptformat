@@ -107,6 +107,9 @@ public:
 		uint16_t    index;
 		uint8_t     playlist;
 		region_t    reg;
+		bool        muted;
+		uint8_t     overlap;
+		int64_t     hidden_head;
 
 		bool operator <(const track_t& other) const {
 			return (this->index < other.index);
@@ -115,7 +118,7 @@ public:
 		bool operator ==(const track_t& other) const {
 			return (this->index == other.index);
 		}
-		track_t (uint16_t idx = 0) : index (idx), playlist (0) {}
+		track_t (uint16_t idx = 0) : index (idx), playlist (0), muted (false), overlap (0), hidden_head (0) {}
 	};
 
 	bool find_track(uint16_t index, track_t& tt) const {
@@ -275,7 +278,7 @@ private:
 	bool parse_version();
 	void parse_region_info(uint32_t j, block_t& blk, region_t& r);
 	void parse_three_point(uint32_t j, uint64_t& start, uint64_t& offset, uint64_t& length);
-	bool parse_placement(uint32_t j, uint32_t end, uint64_t& start, uint64_t& length);
+	bool parse_placement(uint32_t j, uint32_t end, uint64_t& start, uint64_t& length, uint64_t& hidden);
 	uint8_t gen_xor_delta(uint8_t xor_value, uint8_t mul, bool negative);
 	void setrates(void);
 	void cleanup(void);
