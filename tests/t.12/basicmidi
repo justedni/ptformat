@@ -71,6 +71,17 @@ Track name (Track#) (WAV filename) @ Absolute + Into-sample, Length:
 `stereoTone` t(2) (stereoTone.R.aif) @ 0 + 0, 480000
 
 Tempo @ Tick: BPM (beat length in ticks):
-@ 0: 120 (960000)'
+@ 0: 120 (960000)
+
+Audio track name: Channels:
+`monoTone`: 0
+`stereoTone`: 1 2
+
+Track list: Type, Name, View:
+0 `monoTone` shown height(97)
+0 `stereoTone` shown height(97)
+1 `MIDI 1` shown height(44)
+1 `MIDI 2` shown height(44)
+1 `MIDI 3` shown height(44)'
 
 run_test

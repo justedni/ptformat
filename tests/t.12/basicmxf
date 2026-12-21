@@ -26,6 +26,12 @@ Track name (Track#) (WAV filename) @ Absolute + Into-sample, Length:
 `sine` t(0) (sine.mxf) @ 226560 + 0, 96000
 
 Tempo @ Tick: BPM (beat length in ticks):
-@ 0: 120 (960000)'
+@ 0: 120 (960000)
+
+Audio track name: Channels:
+`sine`: 0
+
+Track list: Type, Name, View:
+0 `sine` shown height(97)'
 
 run_test

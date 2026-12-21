@@ -283,6 +283,8 @@ PTFFormat::cleanup(void) {
 	_miditracks.clear();
 	_fades.clear();
 	_tempos.clear();
+	_audio_tracks.clear();
+	_tracklist.clear();
 	_meters.clear();
 	_tempos_unread = 0;
 	free_all_blocks();
@@ -661,6 +663,7 @@ PTFFormat::parse(void) {
 		return -5;
 	parsefades();
 	parsetempo();
+	parsetracklist();
 	return 0;
 }
 
@@ -1075,6 +1078,121 @@ PTFFormat::parsetempo(void) {
 			}
 		}
 	}
+}
+
+static std::string
+string_at(const unsigned char *buf, uint64_t len, uint32_t p, bool bigendian)
+{
+	if ((uint64_t)p + 4 > len)
+		return std::string();
+	uint32_t n = u_endian_read4((unsigned char *)&buf[p], bigendian);
+	if ((uint64_t)p + 4 + n > len)
+		return std::string();
+	return std::string((const char *)&buf[p + 4], n);
+}
+
+const PTFFormat::block_t*
+PTFFormat::find_views(const block_t& b) const {
+	if (b.content_type == 0x258a && find_block(b.child, 0x2589))
+		return &b;
+	for (std::vector<block_t>::const_iterator c = b.child.begin(); c != b.child.end(); ++c) {
+		const block_t *v = find_views(*c);
+		if (v)
+			return v;
+	}
+	return NULL;
+}
+
+void
+PTFFormat::parsetracklist(void) {
+	for (std::vector<block_t>::const_iterator b = blocks.begin(); b != blocks.end(); ++b) {
+		if (b->content_type != 0x1015)
+			continue;
+		for (std::vector<block_t>::const_iterator c = b->child.begin(); c != b->child.end(); ++c) {
+			if (c->content_type != 0x1014)
+				continue;
+			audio_track_t a;
+			a.name = string_at(_ptfunxored, _len, c->offset + 2, is_bigendian);
+			uint32_t p = c->offset + 2 + 4 + a.name.size() + 1;
+			if ((uint64_t)p + 4 > _len)
+				continue;
+			uint32_t nch = u_endian_read4(&_ptfunxored[p], is_bigendian);
+			p += 4;
+			if (nch > 64 || (uint64_t)p + 2 * nch > _len)
+				continue;
+			for (uint32_t k = 0; k < nch; k++)
+				a.channels.push_back(u_endian_read2(&_ptfunxored[p + 2 * k], is_bigendian));
+			_audio_tracks.push_back(a);
+		}
+	}
+
+	const block_t *list = find_block(blocks, 0x2519);
+	const block_t *mixer = find_block(blocks, 0x2624);
+	if (!list)
+		return;
+
+	if (!find_block(list->child, 0x251a)) {
+		if ((uint64_t)list->offset + 22 > _len)
+			return;
+		const uint32_t count = u_endian_read4(&_ptfunxored[list->offset + 18], is_bigendian);
+		const uint32_t end = list->offset + list->block_size;
+		uint32_t p = list->offset + 22;
+		std::vector<tracklist_entry_t> flat;
+		uint32_t k;
+		for (k = 0; k < count; k++) {
+			if (p + 6 > end)
+				break;
+			const uint32_t len = u_endian_read4(&_ptfunxored[p + 2], is_bigendian);
+			if (u_endian_read2(&_ptfunxored[p], is_bigendian) > 7 || len > 255 || p + 6 + len + 21 > end)
+				break;
+			tracklist_entry_t e;
+			e.type = u_endian_read2(&_ptfunxored[p], is_bigendian);
+			e.name = string_at(_ptfunxored, _len, p + 2, is_bigendian);
+			const uint32_t q = p + 6 + len;
+			e.has_view = true;
+			e.shown = u_endian_read2(&_ptfunxored[q + 18], is_bigendian) != 0;
+			flat.push_back(e);
+			p = q + 21;
+		}
+		if (k == count && p == end)
+			_tracklist = flat;
+		return;
+	}
+
+	std::vector<tracklist_entry_t> all;
+	for (std::vector<block_t>::const_iterator e = list->child.begin(); e != list->child.end(); ++e) {
+		if (e->content_type != 0x251a)
+			continue;
+		tracklist_entry_t t;
+		t.type = u_endian_read2(&_ptfunxored[e->offset + 2], is_bigendian);
+		t.name = string_at(_ptfunxored, _len, e->offset + 4, is_bigendian);
+		all.push_back(t);
+	}
+
+	size_t n = all.size();
+	if (mixer && mixer->child.size() <= n)
+		n = mixer->child.size();
+	else if (n % 2 == 0 && n > 0 && all[0].name == all[n / 2].name)
+		n /= 2;
+	all.resize(n);
+
+	for (std::vector<block_t>::const_iterator b = blocks.begin(); b != blocks.end(); ++b) {
+		const block_t *views = find_views(*b);
+		if (!views)
+			continue;
+		for (std::vector<block_t>::const_iterator v = views->child.begin(); v != views->child.end(); ++v) {
+			if (v->content_type != 0x2589 || (uint64_t)v->offset + 8 > _len)
+				continue;
+			const uint16_t idx = u_endian_read2(&_ptfunxored[v->offset + 2], is_bigendian);
+			if (idx >= n)
+				continue;
+			all[idx].has_view = true;
+			all[idx].shown = _ptfunxored[v->offset + 4] != 0;
+			all[idx].height = _ptfunxored[v->offset + 6];
+		}
+		break;
+	}
+	_tracklist = all;
 }
 
 void

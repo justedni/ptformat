@@ -51,6 +51,16 @@ Track name (Track#) (WAV filename) @ Absolute + Into-sample, Length:
 `Bass_L` t(4) (Bass_L_01.aif) @ 0 + 0, 1377004
 `Bass_R` t(5) (Bass_R_01.aif) @ 0 + 0, 1377004
 `cymb_L` t(6) (cymb_L_01.aif) @ 0 + 0, 1355463
-`cymb_R` t(7) (cymb_R_01.aif) @ 0 + 0, 1355463'
+`cymb_R` t(7) (cymb_R_01.aif) @ 0 + 0, 1355463
+
+Audio track name: Channels:
+`DR_L`: 0
+`DR_R`: 1
+`Rhodes_L`: 2
+`Rhodes_R`: 3
+`Bass_L`: 4
+`Bass_R`: 5
+`cymb_L`: 6
+`cymb_R`: 7'
 
 run_test

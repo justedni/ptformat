@@ -157,6 +157,11 @@ MIDI Track name (MIDITrack#) (MIDIRegion#) @ Absolute:
 Track name (Track#) (WAV filename) @ Absolute + Into-sample, Length:
 
 Tempo @ Tick: BPM (beat length in ticks):
-@ 0: 120 (960000)'
+@ 0: 120 (960000)
+
+Track list: Type, Name, View:
+1 `MIDI 1` hidden height(154)
+1 `MIDI 2` hidden height(173)
+1 `MIDI 3` hidden height(192)'
 
 run_test

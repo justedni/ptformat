@@ -110,6 +110,7 @@ public:
 		bool        muted;
 		uint8_t     overlap;
 		int64_t     hidden_head;
+		uint16_t    channel;
 
 		bool operator <(const track_t& other) const {
 			return (this->index < other.index);
@@ -118,7 +119,21 @@ public:
 		bool operator ==(const track_t& other) const {
 			return (this->index == other.index);
 		}
-		track_t (uint16_t idx = 0) : index (idx), playlist (0), muted (false), overlap (0), hidden_head (0) {}
+		track_t (uint16_t idx = 0) : index (idx), playlist (0), muted (false), overlap (0), hidden_head (0), channel (idx) {}
+	};
+
+	struct audio_track_t {
+		std::string           name;
+		std::vector<uint16_t> channels;
+	};
+
+	struct tracklist_entry_t {
+		uint16_t    type;
+		std::string name;
+		bool        has_view;
+		bool        shown;
+		uint8_t     height;
+		tracklist_entry_t () : type (0), has_view (false), shown (true), height (0) {}
 	};
 
 	/* Fade shape. type: 0 Standard, 1 S-Curve, 2 Preset Curve.
@@ -262,6 +277,8 @@ public:
 	const std::vector<track_t>&  tracks () const { return _tracks ; }
 	const std::vector<track_t>&  miditracks () const { return _miditracks ; }
 	const std::vector<fade_t>&   fades () const { return _fades ; }
+	const std::vector<audio_track_t>&     audio_tracks () const { return _audio_tracks ; }
+	const std::vector<tracklist_entry_t>& tracklist () const { return _tracklist ; }
 	const std::vector<tempo_t>&  tempos () const { return _tempos ; }
 	const std::vector<meter_t>&  meters () const { return _meters ; }
 	uint32_t tempos_unread () const { return _tempos_unread ; }
@@ -277,6 +294,8 @@ private:
 	std::vector<track_t>  _tracks;
 	std::vector<track_t>  _miditracks;
 	std::vector<fade_t>   _fades;
+	std::vector<audio_track_t>     _audio_tracks;
+	std::vector<tracklist_entry_t> _tracklist;
 	std::vector<tempo_t>  _tempos;
 	std::vector<meter_t>  _meters;
 	uint32_t              _tempos_unread;
@@ -318,6 +337,8 @@ private:
 	bool parsemidi(void);
 	void parsefades(void);
 	void parsetempo(void);
+	void parsetracklist(void);
+	const block_t* find_views(const block_t& b) const;
 	bool text_at(uint32_t p, const char *text) const;
 	const block_t* find_block(const std::vector<block_t>& blks, uint16_t ctype) const;
 	bool parse_fade_entry(uint32_t sizes, uint32_t vals, uint32_t end, uint32_t kindpos, fade_t& f);

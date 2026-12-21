@@ -46,6 +46,18 @@ t(5) fade-in @ 1034013, 250340 (cut 1034013) Equal Gain, Standard / Standard
 t(5) fade-out @ 2122448, 315646 (cut 2438095) Equal Gain, Standard / Standard
 
 Tempo @ Tick: BPM (beat length in ticks):
-@ 0: 120 (960000)'
+@ 0: 120 (960000)
+
+Audio track name: Channels:
+`Track_Name`: 0
+`Audio 1`: 1
+`Audio 2`: 2 3
+`Audio 3`: 4 5
+
+Track list: Type, Name, View:
+0 `Track_Name` shown height(61)
+0 `Audio 1` shown height(61)
+0 `Audio 2` shown height(61)
+0 `Audio 3` shown height(61)'
 
 run_test

@@ -76,6 +76,13 @@ Fades (Track#) kind @ Start, Length (cut) slope, in shape / out shape:
 t(4) crossfade @ 91200, 9600 (cut 91200) Equal Power, Standard / Standard
 
 Tempo @ Tick: BPM (beat length in ticks):
-@ 0: 120 (960000)'
+@ 0: 120 (960000)
+
+Audio track name: Channels:
+`Muted`: 0
+`Later On Top`: 1
+`Partial`: 2
+`Earlier On Top`: 3
+`Crossfade`: 4'
 
 run_test

@@ -43,6 +43,11 @@ Track name (Track#) (WAV filename) @ Absolute + Into-sample, Length:
 `bass` t(2) (bass_01.L) @ 0 + 0, 1758775
 `bass` t(3) (bass_01.R) @ 0 + 0, 1758775
 `oerc` t(4) (oerc_01.L) @ 0 + 0, 1643572
-`oerc` t(5) (oerc_01.R) @ 0 + 0, 1643572'
+`oerc` t(5) (oerc_01.R) @ 0 + 0, 1643572
+
+Audio track name: Channels:
+`rhodes`: 0 1
+`bass`: 2 3
+`oerc`: 4 5'
 
 run_test

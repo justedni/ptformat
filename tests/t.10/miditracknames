@@ -46,6 +46,18 @@ Track name (Track#) (WAV filename) @ Absolute + Into-sample, Length:
 `Audio Clip` t(0) (Audio Clip-SGNa_01.wav) @ 0 + 96000, 48000
 
 Tempo @ Tick: BPM (beat length in ticks):
-@ 0: 120 (960000)'
+@ 0: 120 (960000)
+
+Audio track name: Channels:
+`Audio Clip`: 0
+
+Track list: Type, Name, View:
+0 `Audio Clip` shown height(61)
+2 `Aux Verb` shown height(61)
+1 `Midi A` shown height(43)
+7 `Inst Synth` shown height(43)
+1 `Midi Empty` shown height(97)
+1 `Midi B` shown height(192)
+5 `Master` shown height(43)'
 
 run_test

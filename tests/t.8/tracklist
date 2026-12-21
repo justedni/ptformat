@@ -1,0 +1,82 @@
+#!/bin/sh
+
+[ -e ../../tests.sh ] && . ../../tests.sh
+
+# Track list, saved by Pro Tools 8: an empty mono track (so the clips'
+# channels are one above their index), a stereo track, a hidden one, a
+# taller one, MIDI, instrument and aux tracks. Playlists.01 is the active
+# playlist of the last track; its first playlist, Playlists, is an audio
+# track entry with its own channel but not in the track list.
+NAME="PT8 track list"
+FILE=../../bins/TrackList.ptf
+EXPECT='ProTools 8 Session: Samplerate = 48000Hz
+Target samplerate = 48000
+
+6 wavs, 6 regions, 6 active regions
+
+Audio file (WAV#) @ offset, length:
+`Stereo-SGNa_01.L.wav` w(0) @ 0, 144000
+`Stereo-SGNa_01.R.wav` w(1) @ 0, 144000
+`Hidden-SGNa_01.wav` w(2) @ 0, 48000
+`Tall-SGNa_01.wav` w(3) @ 0, 96000
+`Playlists-SGNa_01.wav` w(4) @ 0, 192000
+`Playlists.01-SGNa_01.wav` w(5) @ 0, 96000
+
+Region (Region#) (WAV#) @ into-sample, length:
+`Hidden-SGNa_01` r(0) w(2) @ 0, 48000
+`Playlists-SGNa_01` r(1) w(4) @ 0, 192000
+`Playlists.01-SGNa_01` r(2) w(5) @ 0, 96000
+`Stereo-SGNa_01.L` r(3) w(0) @ 0, 144000
+`Stereo-SGNa_01.R` r(4) w(1) @ 0, 144000
+`Tall-SGNa_01` r(5) w(3) @ 0, 96000
+
+MIDI Region (Region#) @ into-sample, length:
+`Midi-01` r(0) @ 0, 23040000
+    MIDI: n(64) v(80) @ 1920000, 1920000
+    MIDI: n(62) v(80) @ 3840000, 1920000
+    MIDI: n(65) v(80) @ 5760000, 1920000
+    MIDI: n(62) v(80) @ 9600000, 1920000
+    MIDI: n(64) v(80) @ 13440000, 3840000
+    MIDI: n(64) v(80) @ 19200000, 1920000
+
+Track name (Track#) (Region#) @ Absolute:
+`Stereo` t(0) r(3) @ 48000 channel(1)
+`Stereo` t(1) r(4) @ 48000 channel(2)
+`Hidden` t(2) r(0) @ 96000 channel(3)
+`Tall` t(3) r(5) @ 144000 channel(4)
+`Playlists.01` t(4) r(2) @ 96000 channel(5)
+`Playlists` t(5) r(1) @ 0 channel(6)
+
+MIDI Track name (MIDITrack#) (MIDIRegion#) @ Absolute:
+`Midi` mt(0) mr(0) @ 0
+
+Track name (Track#) (WAV filename) @ Absolute + Into-sample, Length:
+`Stereo` t(0) (Stereo-SGNa_01.L.wav) @ 48000 + 0, 144000
+`Stereo` t(1) (Stereo-SGNa_01.R.wav) @ 48000 + 0, 144000
+`Hidden` t(2) (Hidden-SGNa_01.wav) @ 96000 + 0, 48000
+`Tall` t(3) (Tall-SGNa_01.wav) @ 144000 + 0, 96000
+`Playlists.01` t(4) (Playlists.01-SGNa_01.wav) @ 96000 + 0, 96000
+`Playlists` t(5) (Playlists-SGNa_01.wav) @ 0 + 0, 192000
+
+Tempo @ Tick: BPM (beat length in ticks):
+@ 0: 120 (960000)
+
+Audio track name: Channels:
+`Empty`: 0
+`Stereo`: 1 2
+`Hidden`: 3
+`Tall`: 4
+`Playlists.01`: 5
+`Playlists`: 6
+
+Track list: Type, Name, View:
+0 `Empty` shown height(97)
+0 `Stereo` shown height(97)
+0 `Hidden` hidden height(97)
+0 `Tall` shown height(192)
+1 `Midi` shown height(97)
+7 `Inst` shown height(97)
+2 `Aux` shown height(97)
+0 `Playlists.01` shown height(97)'
+
+run_test

@@ -87,6 +87,12 @@ Meter @ Tick: Bar, Signature:
 @ 0: 1, 4/4
 @ 7680000: 3, 7/8
 @ 21120000: 7, 3/4
-@ 32640000: 11, 4/4'
+@ 32640000: 11, 4/4
+
+Audio track name: Channels:
+`Audio 1`: 0
+
+Track list: Type, Name, View:
+0 `Audio 1` shown height(97)'
 
 run_test

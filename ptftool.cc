@@ -138,6 +138,8 @@ int main (int argc, char **argv) {
 				printf(" overlap(%d)", a->overlap);
 			if (a->hidden_head)
 				printf(" hidden(%" PRId64 ")", a->hidden_head);
+			if (a->channel != a->index)
+				printf(" channel(%d)", a->channel);
 			printf("\n");
 		}
 
@@ -195,6 +197,32 @@ int main (int argc, char **argv) {
 					m = ptf.meters().begin();
 					m != ptf.meters().end(); ++m) {
 				printf("@ %" PRId64 ": %u, %u/%u\n", m->tick, m->bar, m->num, m->den);
+			}
+		}
+
+		if (!ptf.audio_tracks().empty()) {
+			printf("\nAudio track name: Channels:\n");
+			for (vector<PTFFormat::audio_track_t>::const_iterator
+					a = ptf.audio_tracks().begin();
+					a != ptf.audio_tracks().end(); ++a) {
+				printf("`%s`:", a->name.c_str());
+				for (vector<uint16_t>::const_iterator c = a->channels.begin(); c != a->channels.end(); ++c)
+					printf(" %d", *c);
+				printf("\n");
+			}
+		}
+
+		if (!ptf.tracklist().empty()) {
+			printf("\nTrack list: Type, Name, View:\n");
+			for (vector<PTFFormat::tracklist_entry_t>::const_iterator
+					t = ptf.tracklist().begin();
+					t != ptf.tracklist().end(); ++t) {
+				printf("%d `%s`", t->type, t->name.c_str());
+				if (t->has_view)
+					printf(" %s", t->shown ? "shown" : "hidden");
+				if (t->height)
+					printf(" height(%d)", t->height);
+				printf("\n");
 			}
 		}
 		break;

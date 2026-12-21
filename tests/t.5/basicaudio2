@@ -49,6 +49,12 @@ Track name (Track#) (WAV filename) @ Absolute + Into-sample, Length:
 `Audio 1` t(1) (24000.aif) @ 153024 + 0, 24000
 `Audio 2` t(2) (24000.aif) @ 45440 + 0, 24000
 `Audio 2` t(2) (24000.aif) @ 136448 + 0, 24000
-`Audio 3` t(3) (24000.aif) @ 94528 + 0, 24000'
+`Audio 3` t(3) (24000.aif) @ 94528 + 0, 24000
+
+Audio track name: Channels:
+`24000`: 0
+`Audio 1`: 1
+`Audio 2`: 2
+`Audio 3`: 3'
 
 run_test
