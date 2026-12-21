@@ -23,6 +23,9 @@ Track name (Track#) (Region#) @ Absolute:
 MIDI Track name (MIDITrack#) (MIDIRegion#) @ Absolute:
 
 Track name (Track#) (WAV filename) @ Absolute + Into-sample, Length:
-`sine` t(0) (sine.mxf) @ 226560 + 0, 96000'
+`sine` t(0) (sine.mxf) @ 226560 + 0, 96000
+
+Tempo @ Tick: BPM (beat length in ticks):
+@ 0: 120 (960000)'
 
 run_test

@@ -178,6 +178,25 @@ int main (int argc, char **argv) {
 					fadeshape(f->in).c_str(), fadeshape(f->out).c_str());
 			}
 		}
+
+		if (!ptf.tempos().empty() || ptf.tempos_unread()) {
+			printf("\nTempo @ Tick: BPM (beat length in ticks):\n");
+			for (vector<PTFFormat::tempo_t>::const_iterator
+					t = ptf.tempos().begin();
+					t != ptf.tempos().end(); ++t) {
+				printf("@ %" PRId64 ": %g (%" PRId64 ")\n", t->tick, t->bpm, t->beat);
+			}
+			if (ptf.tempos_unread())
+				printf("%u tempo entries not read\n", ptf.tempos_unread());
+		}
+		if (!ptf.meters().empty()) {
+			printf("\nMeter @ Tick: Bar, Signature:\n");
+			for (vector<PTFFormat::meter_t>::const_iterator
+					m = ptf.meters().begin();
+					m != ptf.meters().end(); ++m) {
+				printf("@ %" PRId64 ": %u, %u/%u\n", m->tick, m->bar, m->num, m->den);
+			}
+		}
 		break;
 	}
 	exit(0);

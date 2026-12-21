@@ -85,6 +85,7 @@ PTFFormat::PTFFormat()
 	, _targetrate (0)
 	, _ratefactor (1.0)
 	, is_bigendian(false)
+	, _tempos_unread (0)
 {
 }
 
@@ -281,6 +282,9 @@ PTFFormat::cleanup(void) {
 	_tracks.clear();
 	_miditracks.clear();
 	_fades.clear();
+	_tempos.clear();
+	_meters.clear();
+	_tempos_unread = 0;
 	free_all_blocks();
 }
 
@@ -656,6 +660,7 @@ PTFFormat::parse(void) {
 	if (!parsemidi())
 		return -5;
 	parsefades();
+	parsetempo();
 	return 0;
 }
 
@@ -1007,6 +1012,67 @@ PTFFormat::parsefades(void) {
 				count++;
 			}
 			break;
+		}
+	}
+}
+
+bool
+PTFFormat::text_at(uint32_t p, const char *text) const {
+	size_t n = strlen(text);
+	return (uint64_t)p + n <= _len && memcmp(&_ptfunxored[p], text, n) == 0;
+}
+
+void
+PTFFormat::parsetempo(void) {
+	bool tempo = false, meter = false;
+	for (std::vector<block_t>::const_iterator b = blocks.begin(); b != blocks.end(); ++b) {
+		const uint32_t o = b->offset, end = b->offset + b->block_size;
+		if (!tempo && b->content_type == 0x2028 && b->block_size >= 41 && text_at(o + 2, "Tempo") &&
+				text_at(o + 21, "Const") && text_at(o + 32, "TMS") &&
+				u_endian_read4(&_ptfunxored[o + 37], is_bigendian) <= b->block_size &&
+				41 + u_endian_read4(&_ptfunxored[o + 37], is_bigendian) + 16 <= b->block_size) {
+			tempo = true;
+			uint32_t n = u_endian_read4(&_ptfunxored[o + 13], is_bigendian);
+			if (n == 0)
+				n = 1;
+			_tempos_unread = n;
+			uint32_t c = o + 21; // "Const"
+			for (uint32_t k = 0; k < n; k++) {
+				if (c + 20 > end || !text_at(c, "Const") || !text_at(c + 11, "TMS"))
+					break;
+				const uint32_t at = c + 20 + u_endian_read4(&_ptfunxored[c + 16], is_bigendian);
+				if (at < c + 20 || at + 16 > end)
+					break;
+				tempo_t t;
+				uint64_t raw = u_endian_read8(&_ptfunxored[at], is_bigendian);
+				memcpy(&t.bpm, &raw, sizeof(t.bpm));
+				t.beat = (int64_t)u_endian_read8(&_ptfunxored[at + 8], is_bigendian);
+				if (!(t.bpm > 0 && t.bpm < 2000 && t.beat > 0))
+					break;
+				t.tick = c + 38 <= end ? (int64_t)(u_endian_read8(&_ptfunxored[c + 30], is_bigendian) - ZERO_TICKS) : -1;
+				if (k == 0)
+					t.tick = 0;
+				else if (t.tick <= 0 || (k > 1 && t.tick <= _tempos.back().tick))
+					break;
+				_tempos.push_back(t);
+				_tempos_unread--;
+				c = at + 21;
+			}
+		}
+		if (!meter && b->content_type == 0x2029 && b->block_size >= 17 && text_at(o + 2, "Meter")) {
+			meter = true;
+			const uint32_t n = u_endian_read4(&_ptfunxored[o + 13], is_bigendian);
+			for (uint32_t k = 0; k < n && (uint64_t)o + 17 + 36 * (uint64_t)(k + 1) <= _len; k++) {
+				const uint32_t p = o + 17 + 36 * k;
+				meter_t m;
+				m.tick = (int64_t)(u_endian_read8(&_ptfunxored[p], is_bigendian) - ZERO_TICKS);
+				m.bar = u_endian_read4(&_ptfunxored[p + 8], is_bigendian);
+				m.num = u_endian_read4(&_ptfunxored[p + 12], is_bigendian);
+				m.den = u_endian_read4(&_ptfunxored[p + 16], is_bigendian);
+				if (m.num == 0 || m.den == 0 || m.tick < 0)
+					continue;
+				_meters.push_back(m);
+			}
 		}
 	}
 }

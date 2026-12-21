@@ -142,6 +142,21 @@ public:
 		fade_t () : track (0), kind (0), cut (0), start (0), length (0), slope (0) {}
 	};
 
+	struct tempo_t {
+		int64_t tick;
+		double  bpm;
+		int64_t beat;
+		tempo_t () : tick (0), bpm (0), beat (0) {}
+	};
+
+	struct meter_t {
+		int64_t  tick;
+		uint32_t bar;
+		uint32_t num;
+		uint32_t den;
+		meter_t () : tick (0), bar (0), num (0), den (0) {}
+	};
+
 	bool find_track(uint16_t index, track_t& tt) const {
 		std::vector<track_t>::const_iterator begin = _tracks.begin();
 		std::vector<track_t>::const_iterator finish = _tracks.end();
@@ -247,6 +262,9 @@ public:
 	const std::vector<track_t>&  tracks () const { return _tracks ; }
 	const std::vector<track_t>&  miditracks () const { return _miditracks ; }
 	const std::vector<fade_t>&   fades () const { return _fades ; }
+	const std::vector<tempo_t>&  tempos () const { return _tempos ; }
+	const std::vector<meter_t>&  meters () const { return _meters ; }
+	uint32_t tempos_unread () const { return _tempos_unread ; }
 
 	const unsigned char* unxored_data () const { return _ptfunxored; }
 	uint64_t             unxored_size () const { return _len; }
@@ -259,6 +277,9 @@ private:
 	std::vector<track_t>  _tracks;
 	std::vector<track_t>  _miditracks;
 	std::vector<fade_t>   _fades;
+	std::vector<tempo_t>  _tempos;
+	std::vector<meter_t>  _meters;
+	uint32_t              _tempos_unread;
 
 	std::string _path;
 
@@ -296,6 +317,8 @@ private:
 	bool parseaudio(void);
 	bool parsemidi(void);
 	void parsefades(void);
+	void parsetempo(void);
+	bool text_at(uint32_t p, const char *text) const;
 	const block_t* find_block(const std::vector<block_t>& blks, uint16_t ctype) const;
 	bool parse_fade_entry(uint32_t sizes, uint32_t vals, uint32_t end, uint32_t kindpos, fade_t& f);
 	fade_shape_t parse_fade_shape(uint32_t p, uint32_t end);
