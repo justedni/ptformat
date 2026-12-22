@@ -140,8 +140,12 @@ int main (int argc, char **argv) {
 			for (vector<PTFFormat::midi_cc_t>::const_iterator
 					b = a->midi_cc.begin();
 					b != a->midi_cc.end(); ++b) {
-				printf("    CC: c(%d) v(%d) @ %" PRIu64 "\n",
-					b->controller, b->value, b->pos);
+				if (b->type == 2)
+					printf("    CC: c(%d) v(%d) @ %" PRIu64 "\n",
+						b->controller, b->value, b->pos);
+				else
+					printf("    %s: v(%d) @ %" PRIu64 "\n",
+						b->type == 1 ? "PB" : b->type == 3 ? "PC" : "AT", b->value, b->pos);
 			}
 		}
 

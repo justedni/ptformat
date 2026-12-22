@@ -1,0 +1,120 @@
+#!/bin/sh
+
+[ -e ../../tests.sh ] && . ../../tests.sh
+
+# A MIDI clip with pitch bend (maximum, minimum, then near the centre), mono
+# aftertouch rising from 0 to 127, and program changes to 10 and 25.
+NAME="PT10 pitch bend, aftertouch and program changes"
+FILE=../../bins/MidiEvents.ptx
+EXPECT='ProTools 10 Session: Samplerate = 48000Hz
+Target samplerate = 48000
+
+0 wavs, 0 regions, 0 active regions
+
+Audio file (WAV#) @ offset, length:
+
+Region (Region#) (WAV#) @ into-sample, length:
+
+MIDI Region (Region#) @ into-sample, length:
+`MIDI 1-01` r(0) @ 0, 15360000
+    MIDI: n(68) v(80) @ 268800, 633600
+    MIDI: n(64) v(80) @ 1420800, 787200
+    MIDI: n(60) v(80) @ 2649600, 537600
+    MIDI: n(67) v(80) @ 3436800, 537600
+    MIDI: n(63) v(80) @ 6048000, 499200
+    MIDI: n(58) v(80) @ 7603200, 633600
+    MIDI: n(68) v(80) @ 9120000, 384000
+    MIDI: n(60) v(80) @ 10022400, 864000
+    MIDI: n(68) v(80) @ 11500800, 902400
+    MIDI: n(62) v(80) @ 13094400, 345600
+    MIDI: n(68) v(80) @ 14457600, 902400
+    MIDI: n(62) v(80) @ 14534400, 576000
+    PB: v(8191) @ 3900000
+    PB: v(-8192) @ 5760000
+    PB: v(591) @ 7680000
+    AT: v(0) @ 7659520
+    AT: v(5) @ 7700480
+    AT: v(7) @ 7741440
+    AT: v(8) @ 7782400
+    AT: v(11) @ 7864320
+    AT: v(12) @ 7905280
+    AT: v(14) @ 7946240
+    AT: v(15) @ 7987200
+    AT: v(16) @ 8028160
+    AT: v(19) @ 8069120
+    AT: v(22) @ 8192000
+    AT: v(26) @ 8273920
+    AT: v(29) @ 8396800
+    AT: v(30) @ 8478720
+    AT: v(32) @ 8519680
+    AT: v(33) @ 8601600
+    AT: v(35) @ 8642560
+    AT: v(36) @ 8683520
+    AT: v(37) @ 8724480
+    AT: v(40) @ 8765440
+    AT: v(42) @ 8847360
+    AT: v(43) @ 8888320
+    AT: v(45) @ 8970240
+    AT: v(46) @ 9052160
+    AT: v(49) @ 9093120
+    AT: v(50) @ 9175040
+    AT: v(52) @ 9256960
+    AT: v(53) @ 9338880
+    AT: v(56) @ 9379840
+    AT: v(57) @ 9461760
+    AT: v(60) @ 9502720
+    AT: v(63) @ 9625600
+    AT: v(64) @ 9707520
+    AT: v(67) @ 9748480
+    AT: v(70) @ 9830400
+    AT: v(71) @ 9912320
+    AT: v(73) @ 9953280
+    AT: v(74) @ 10035200
+    AT: v(75) @ 10076160
+    AT: v(77) @ 10117120
+    AT: v(78) @ 10158080
+    AT: v(80) @ 10240000
+    AT: v(81) @ 10280960
+    AT: v(82) @ 10321920
+    AT: v(84) @ 10362880
+    AT: v(85) @ 10444800
+    AT: v(87) @ 10485760
+    AT: v(90) @ 10526720
+    AT: v(92) @ 10608640
+    AT: v(94) @ 10690560
+    AT: v(97) @ 10731520
+    AT: v(99) @ 10813440
+    AT: v(101) @ 10854400
+    AT: v(102) @ 10936320
+    AT: v(105) @ 10977280
+    AT: v(106) @ 11018240
+    AT: v(109) @ 11100160
+    AT: v(111) @ 11141120
+    AT: v(112) @ 11182080
+    AT: v(113) @ 11223040
+    AT: v(116) @ 11264000
+    AT: v(118) @ 11304960
+    AT: v(120) @ 11345920
+    AT: v(122) @ 11386880
+    AT: v(123) @ 11427840
+    AT: v(126) @ 11468800
+    PC: v(9) @ 60000
+    PC: v(24) @ 7740000
+
+Track name (Track#) (Region#) @ Absolute:
+
+MIDI Track name (MIDITrack#) (MIDIRegion#) @ Absolute:
+`MIDI 1` mt(0) mr(0) @ 0
+
+Track name (Track#) (WAV filename) @ Absolute + Into-sample, Length:
+
+Tempo @ Tick: BPM (beat length in ticks):
+@ 0: 120 (960000)
+
+Track list: Type, Name, View:
+1 `MIDI 1` shown height(97)
+
+Mixer: Name, Fader (dB), Pans:
+`MIDI 1` 0.0'
+
+run_test

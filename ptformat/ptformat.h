@@ -79,11 +79,14 @@ public:
 		midi_ev_t () : pos (0), length (0), note (0), velocity (0) {}
 	};
 
+	/* type: 1 pitch bend (-8192..8191), 2 controller, 3 program change, 4 mono aftertouch
+	*/
 	struct midi_cc_t {
 		uint64_t pos;
+		uint8_t type;
 		uint8_t controller;
-		uint8_t value;
-		midi_cc_t () : pos (0), controller (0), value (0) {}
+		int32_t value;
+		midi_cc_t () : pos (0), type (2), controller (0), value (0) {}
 	};
 
 	struct automation_point_t {

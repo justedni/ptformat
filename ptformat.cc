@@ -2020,36 +2020,41 @@ struct mchunk {
 static void
 midi_controllers(unsigned char *buf, uint32_t k, uint32_t end, bool bigendian, std::vector<PTFFormat::midi_cc_t>& out)
 {
-	for (; k + 11 <= end; k++)
-		if (!memcmp(&buf[k], "MdNLB", 5))
+	// One MdCDS per kind of data, up to the next chunk's MdNLB
+	for (;;) {
+		for (; k + 11 <= end; k++)
+			if (!memcmp(&buf[k], "MdNLB", 5))
+				return;
+			else if (!memcmp(&buf[k], "MdCDS", 5))
+				break;
+		if (k + 11 > end)
 			return;
-		else if (!memcmp(&buf[k], "MdCDS", 5))
-			break;
-	if (k + 11 > end)
-		return;
-	const uint32_t stop = std::min<uint64_t>(end, (uint64_t)k + 11 + u_endian_read4(&buf[k + 7], bigendian));
-	int type = -1, controller = 0;
-	for (k += 11; k + 10 <= stop; ) {
-		const uint32_t size = u_endian_read4(&buf[k + 6], bigendian);
-		const uint32_t p = k + 10;
-		if ((uint64_t)p + size > stop)
-			return;
-		if (!memcmp(&buf[k], "Mdss", 4) && size >= 2) {
-			type = buf[p];
-			controller = buf[p + 1];
-		} else if (!memcmp(&buf[k], "MdCD", 4) && size >= 4) {
-			const uint32_t n = u_endian_read4(&buf[p], bigendian);
-			for (uint32_t i = 0; type == 2 && i < n && p + 4 + 12 * (i + 1) <= p + size; i++) {
-				PTFFormat::midi_cc_t c;
-				c.pos = u_endian_read5(&buf[p + 4 + 12 * i], bigendian);
-				c.controller = controller;
-				c.value = buf[p + 4 + 12 * i + 8];
-				out.push_back(c);
+		const uint32_t stop = std::min<uint64_t>(end, (uint64_t)k + 11 + u_endian_read4(&buf[k + 7], bigendian));
+		int type = -1, controller = 0;
+		for (k += 11; k + 10 <= stop; ) {
+			const uint32_t size = u_endian_read4(&buf[k + 6], bigendian);
+			const uint32_t p = k + 10;
+			if ((uint64_t)p + size > stop)
+				return;
+			if (!memcmp(&buf[k], "Mdss", 4) && size >= 2) {
+				type = buf[p];
+				controller = buf[p + 1];
+			} else if (!memcmp(&buf[k], "MdCD", 4) && size >= 4) {
+				const uint32_t n = u_endian_read4(&buf[p], bigendian);
+				for (uint32_t i = 0; type >= 1 && type <= 4 && i < n && p + 4 + 12 * (i + 1) <= p + size; i++) {
+					PTFFormat::midi_cc_t c;
+					c.pos = u_endian_read5(&buf[p + 4 + 12 * i], bigendian);
+					c.type = type;
+					c.controller = type == 2 ? controller : 0;
+					c.value = type == 1 ? (int32_t)u_endian_read4(&buf[p + 4 + 12 * i + 8], bigendian) : buf[p + 4 + 12 * i + 8];
+					out.push_back(c);
+				}
+			} else {
+				return;
 			}
-		} else {
-			return;
+			k = p + size;
 		}
-		k = p + size;
+		k = stop;
 	}
 }
 
