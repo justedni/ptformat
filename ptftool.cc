@@ -45,6 +45,16 @@ fadeshape(const PTFFormat::fade_shape_t& s) {
 	return buf;
 }
 
+static void
+print_automation(const char* name, const PTFFormat::automation_t& a) {
+	if (a.size() < 2)
+		return;
+	printf("  %s:", name);
+	for (PTFFormat::automation_t::const_iterator p = a.begin(); p != a.end(); ++p)
+		printf(" %" PRIu64 "@%g", p->pos, p->value);
+	printf("\n");
+}
+
 int main (int argc, char **argv) {
 	PTFFormat ptf;
 	int ok;
@@ -119,6 +129,12 @@ int main (int argc, char **argv) {
 				printf("    MIDI: n(%d) v(%d) @ %" PRIu64 ", %" PRIu64 "\n",
 					b->note, b->velocity,
 					b->pos, b->length);
+			}
+			for (vector<PTFFormat::midi_cc_t>::const_iterator
+					b = a->midi_cc.begin();
+					b != a->midi_cc.end(); ++b) {
+				printf("    CC: c(%d) v(%d) @ %" PRIu64 "\n",
+					b->controller, b->value, b->pos);
 			}
 		}
 
@@ -262,6 +278,10 @@ int main (int argc, char **argv) {
 				if (m->color != PTFFormat::COLOR_NONE)
 					printf(" color(%d)", m->color);
 				printf("\n");
+				print_automation("volume", m->volume_automation);
+				print_automation("mute", m->mute_automation);
+				for (size_t p = 0; p < m->pan_automation.size(); p++)
+					print_automation(p ? "pan 2" : "pan 1", m->pan_automation[p]);
 			}
 		}
 		break;

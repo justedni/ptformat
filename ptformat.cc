@@ -1170,6 +1170,50 @@ PTFFormat::strip_color(const block_t& strip) const {
 	return COLOR_NONE;
 }
 
+PTFFormat::automation_t
+PTFFormat::automation(const block_t& b, double scale) const {
+	automation_t a;
+	const uint64_t end = (uint64_t)b.offset + b.block_size;
+	if ((uint64_t)b.offset + 18 > end)
+		return a;
+	const uint32_t n = u_endian_read4(&_ptfunxored[b.offset + 12], is_bigendian);
+	const uint16_t size = u_endian_read2(&_ptfunxored[b.offset + 16], is_bigendian);
+	if (size != 2)
+		return a;
+	for (uint32_t i = 0; i < n; i++) {
+		const uint64_t p = (uint64_t)b.offset + 24 + 6 * (uint64_t)i;
+		if (p + 6 > end)
+			break;
+		const uint32_t pos = u_endian_read4(&_ptfunxored[p], is_bigendian);
+		const int16_t v = (int16_t)u_endian_read2(&_ptfunxored[p + 4], is_bigendian);
+		a.push_back(automation_point_t(pos, v * scale));
+	}
+	return a;
+}
+
+PTFFormat::automation_t
+PTFFormat::old_automation(const block_t& b, double scale) const {
+	automation_t a;
+	const uint64_t end = (uint64_t)b.offset + b.block_size;
+	if ((uint64_t)b.offset + 6 > end)
+		return a;
+	const uint32_t n = u_endian_read4(&_ptfunxored[b.offset + 2], is_bigendian);
+	uint64_t k = (uint64_t)b.offset + 6;
+	while (a.size() < n && k + 18 <= end) {
+		const uint32_t run = u_endian_read4(&_ptfunxored[k], is_bigendian);
+		uint64_t pos = u_endian_read8(&_ptfunxored[k + 4], is_bigendian);
+		a.push_back(automation_point_t(pos, (int32_t)u_endian_read4(&_ptfunxored[k + 14], is_bigendian) * scale));
+		k += 18;
+		for (uint32_t i = 1; i < run && a.size() < n && k + 6 <= end; i++, k += 6) {
+			pos += u_endian_read2(&_ptfunxored[k], is_bigendian);
+			a.push_back(automation_point_t(pos, (int32_t)u_endian_read4(&_ptfunxored[k + 2], is_bigendian) * scale));
+		}
+		if (run == 0)
+			break;
+	}
+	return a;
+}
+
 void
 PTFFormat::parsemixer(void) {
 	const block_t *mixer = find_block(blocks, 0x2624);
@@ -1205,10 +1249,13 @@ PTFFormat::parsemixer(void) {
 						m.active = _ptfunxored[c->offset + 5] != 0;
 				} else if (output && c->content_type == 0x260a && (uint64_t)c->offset + 30 <= _len) {
 					int16_t v = (int16_t)u_endian_read2(&_ptfunxored[c->offset + 28], is_bigendian);
-					if (params == 0)
+					if (params == 0) {
 						m.volume = v / 10.0;
-					else if (params == 1)
+						m.volume_automation = automation(*c, 0.1);
+					} else if (params == 1) {
 						m.mute = v != 0;
+						m.mute_automation = automation(*c, 1);
+					}
 					params++;
 				} else if (output && c->content_type == 0x260c) {
 					// One channel's panner: a stereo one has a single parameter, the pan
@@ -1219,14 +1266,18 @@ PTFFormat::parsemixer(void) {
 							pan = &*p;
 							n++;
 						}
-					if (n == 1 && (uint64_t)pan->offset + 30 <= _len)
+					if (n == 1 && (uint64_t)pan->offset + 30 <= _len) {
 						m.pans.push_back((int16_t)u_endian_read2(&_ptfunxored[pan->offset + 28], is_bigendian) / 100.0);
+						m.pan_automation.push_back(automation(*pan, 0.01));
+					}
 					else if (n > 1)
 						surround = true;
 				}
 			}
-			if (surround)
+			if (surround) {
 				m.pans.clear();
+				m.pan_automation.clear();
+			}
 			if (output && params > 0)
 				_mixer.push_back(m);
 		}
@@ -1322,12 +1373,22 @@ PTFFormat::parse_old_strip(const block_t& strip, size_t nch, mixer_strip_t& m) {
 	m.mute = u_endian_read4(&_ptfunxored[p->offset + 7], is_bigendian) != 0;
 	for (size_t c = 0; c < nch && p->block_size >= 19 + 28 * c; c++)
 		m.pans.push_back((int32_t)u_endian_read4(&_ptfunxored[p->offset + 15 + 28 * c], is_bigendian) / 100.0);
-	int n1026 = 0;
+	// Automation: volume, then mute, in the first two 0x1025; each channel's pan
+	// in the first 0x1025 of its 0x1026
+	int n1025 = 0, n1026 = 0;
 	for (std::vector<block_t>::const_iterator c = io->child.begin(); c != io->child.end(); ++c) {
-		if (c->content_type == 0x1026 && ++n1026 == 2) {
-			if ((uint64_t)c->offset + c->block_size + 1 <= _len)
+		if (c->content_type == 0x1025) {
+			if (n1025 == 0)
+				m.volume_automation = old_automation(*c, 0.1);
+			else if (n1025 == 1)
+				m.mute_automation = old_automation(*c, 1);
+			n1025++;
+		} else if (c->content_type == 0x1026) {
+			const block_t *pan = find_block(c->child, 0x1025);
+			if ((size_t)n1026 < m.pans.size())
+				m.pan_automation.push_back(pan ? old_automation(*pan, 0.01) : automation_t());
+			if (++n1026 == 2 && (uint64_t)c->offset + c->block_size + 1 <= _len)
 				m.active = _ptfunxored[c->offset + c->block_size] != 0;
-			break;
 		}
 	}
 	const block_t *b0b = find_block(strip.child, 0x200b);
@@ -1801,7 +1862,44 @@ struct mchunk {
 	uint64_t zero;
 	uint64_t maxlen;
 	std::vector<PTFFormat::midi_ev_t> chunk;
+	std::vector<PTFFormat::midi_cc_t> cc; // pos: absolute ticks
 };
+
+static void
+midi_controllers(unsigned char *buf, uint32_t k, uint32_t end, bool bigendian, std::vector<PTFFormat::midi_cc_t>& out)
+{
+	for (; k + 11 <= end; k++)
+		if (!memcmp(&buf[k], "MdNLB", 5))
+			return;
+		else if (!memcmp(&buf[k], "MdCDS", 5))
+			break;
+	if (k + 11 > end)
+		return;
+	const uint32_t stop = std::min<uint64_t>(end, (uint64_t)k + 11 + u_endian_read4(&buf[k + 7], bigendian));
+	int type = -1, controller = 0;
+	for (k += 11; k + 10 <= stop; ) {
+		const uint32_t size = u_endian_read4(&buf[k + 6], bigendian);
+		const uint32_t p = k + 10;
+		if ((uint64_t)p + size > stop)
+			return;
+		if (!memcmp(&buf[k], "Mdss", 4) && size >= 2) {
+			type = buf[p];
+			controller = buf[p + 1];
+		} else if (!memcmp(&buf[k], "MdCD", 4) && size >= 4) {
+			const uint32_t n = u_endian_read4(&buf[p], bigendian);
+			for (uint32_t i = 0; type == 2 && i < n && p + 4 + 12 * (i + 1) <= p + size; i++) {
+				PTFFormat::midi_cc_t c;
+				c.pos = u_endian_read5(&buf[p + 4 + 12 * i], bigendian);
+				c.controller = controller;
+				c.value = buf[p + 4 + 12 * i + 8];
+				out.push_back(c);
+			}
+		} else {
+			return;
+		}
+		k = p + size;
+	}
+}
 
 bool
 PTFFormat::parsemidi(void) {
@@ -1856,6 +1954,7 @@ PTFFormat::parsemidi(void) {
 					midi.push_back(m);
 				}
 				midichunks.push_back(mchunk (zero_ticks, max_pos, midi));
+				midi_controllers(_ptfunxored, k, b->offset + b->block_size, is_bigendian, midichunks.back().cc);
 			}
 
 		// Put chunks onto regions
@@ -1879,6 +1978,15 @@ PTFFormat::parsemidi(void) {
 							r.length = 0;
 							if (rindex < midichunks.size()) {
 								struct mchunk mc = *(midichunks.begin()+rindex);
+								const uint64_t from = midi_len == 0 ? mc.zero : zero_ticks;
+								for (std::vector<midi_cc_t>::const_iterator c = mc.cc.begin(); c != mc.cc.end(); ++c) {
+									const int64_t at = (int64_t)c->pos - (int64_t)from;
+									if (at < 0 || (midi_len != 0 && at >= (int64_t)midi_len))
+										continue;
+									midi_cc_t e = *c;
+									e.pos = at;
+									r.midi_cc.push_back(e);
+								}
 								if (midi_len == 0) {
 									r.length = mc.maxlen;
 									r.midi = mc.chunk;

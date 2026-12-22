@@ -79,6 +79,13 @@ public:
 		midi_ev_t () : pos (0), length (0), note (0), velocity (0) {}
 	};
 
+	struct midi_cc_t {
+		uint64_t pos;
+		uint8_t controller;
+		uint8_t value;
+		midi_cc_t () : pos (0), controller (0), value (0) {}
+	};
+
 	struct region_t {
 		std::string name;
 		uint16_t    index;
@@ -87,6 +94,7 @@ public:
 		int64_t     length;
 		wav_t       wave;
 		std::vector<midi_ev_t> midi;
+		std::vector<midi_cc_t> midi_cc;
 
 		bool operator ==(const region_t& other) const {
 			return (this->index == other.index);
@@ -179,6 +187,13 @@ public:
 	*/
 	enum { COLOR_NONE = 0xfffe };
 
+	struct automation_point_t {
+		uint64_t pos;
+		double   value;
+		automation_point_t (uint64_t p = 0, double v = 0) : pos (p), value (v) {}
+	};
+	typedef std::vector<automation_point_t> automation_t;
+
 	struct mixer_strip_t {
 		std::string         name;
 		double              volume;
@@ -188,6 +203,9 @@ public:
 		bool                has_view;
 		bool                shown;
 		uint16_t            color;
+		automation_t        volume_automation;
+		automation_t        mute_automation;
+		std::vector<automation_t> pan_automation;
 		mixer_strip_t () : volume (0), mute (false), active (true), has_view (false), shown (true), color (COLOR_NONE) {}
 	};
 
@@ -378,6 +396,8 @@ private:
 	void parsemarkers(void);
 	bool parse_old_strip(const block_t& strip, size_t nch, mixer_strip_t& m);
 	uint16_t strip_color(const block_t& strip) const;
+	automation_t automation(const block_t& b, double scale) const;
+	automation_t old_automation(const block_t& b, double scale) const;
 	const block_t* find_views(const block_t& b) const;
 	bool text_at(uint32_t p, const char *text) const;
 	const block_t* find_block(const std::vector<block_t>& blks, uint16_t ctype) const;
