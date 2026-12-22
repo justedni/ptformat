@@ -199,6 +199,23 @@ int main (int argc, char **argv) {
 				printf("@ %" PRId64 ": %u, %u/%u\n", m->tick, m->bar, m->num, m->den);
 			}
 		}
+		if (!ptf.markers().empty()) {
+			static const char *kinds[] = { "none", "marker", "selection" };
+			printf("\nMemory location: Number, Kind, Position (samples, or ticks if Bar|Beat), Name, Comment:\n");
+			for (vector<PTFFormat::marker_t>::const_iterator
+					m = ptf.markers().begin();
+					m != ptf.markers().end(); ++m) {
+				printf("%u %s", m->number, m->kind < 3 ? kinds[m->kind] : "unknown");
+				if (m->kind == 1)
+					printf(" %s %" PRId64, m->absolute ? "@" : "@tick", m->start);
+				else if (m->kind == 2)
+					printf(" %s %" PRId64 "-%" PRId64, m->absolute ? "@" : "@tick", m->start, m->end);
+				printf(" `%s`", m->name.c_str());
+				if (!m->comment.empty())
+					printf(" comment `%s`", m->comment.c_str());
+				printf("\n");
+			}
+		}
 
 		if (!ptf.audio_tracks().empty()) {
 			printf("\nAudio track name: Channels:\n");

@@ -152,8 +152,12 @@ PTFFormat::get_content_description(uint16_t ctype) {
 		return std::string("MIDI region name, number (v5)");
 	case 0x2002:
 		return std::string("MIDI regions map (v5)");
+	case 0x2030:
+		return std::string("MEMORY LOCATION list");
 	case 0x2067:
 		return std::string("INFO path of session");
+	case 0x2077:
+		return std::string("MEMORY LOCATION entry");
 	case 0x2511:
 		return std::string("Snaps block");
 	case 0x2519:
@@ -286,6 +290,7 @@ PTFFormat::cleanup(void) {
 	_audio_tracks.clear();
 	_tracklist.clear();
 	_mixer.clear();
+	_markers.clear();
 	_meters.clear();
 	_tempos_unread = 0;
 	free_all_blocks();
@@ -666,6 +671,7 @@ PTFFormat::parse(void) {
 	parsetempo();
 	parsetracklist();
 	parsemixer();
+	parsemarkers();
 	return 0;
 }
 
@@ -1091,6 +1097,43 @@ string_at(const unsigned char *buf, uint64_t len, uint32_t p, bool bigendian)
 	if ((uint64_t)p + 4 + n > len)
 		return std::string();
 	return std::string((const char *)&buf[p + 4], n);
+}
+
+static int64_t
+marker_ticks(uint64_t raw)
+{
+	raw &= ~(1ULL << 62);
+	return raw >= ZERO_TICKS ? (int64_t)(raw - ZERO_TICKS) : 0;
+}
+
+void
+PTFFormat::parsemarkers(void) {
+	for (std::vector<block_t>::const_iterator b = blocks.begin(); b != blocks.end(); ++b) {
+		if (b->content_type != 0x2030)
+			continue;
+		for (std::vector<block_t>::const_iterator c = b->child.begin(); c != b->child.end(); ++c) {
+			const uint32_t o = c->offset, end = c->offset + c->block_size;
+			if (c->content_type != 0x2077 || c->block_size < 12)
+				continue;
+			const uint32_t namelen = u_endian_read4(&_ptfunxored[o + 8], is_bigendian);
+			const uint64_t p = (uint64_t)o + 12 + namelen;
+			if (p + 16 > end)
+				continue;
+			marker_t m;
+			m.number = u_endian_read2(&_ptfunxored[o + 2], is_bigendian);
+			const uint32_t flags = u_endian_read4(&_ptfunxored[o + 4], is_bigendian);
+			m.kind = (flags >> 8) & 0xff;
+			m.absolute = (flags & 0x02) != 0;
+			m.name = std::string((const char *)&_ptfunxored[o + 12], namelen);
+			const uint64_t start = u_endian_read8(&_ptfunxored[p], is_bigendian);
+			const uint64_t stop = u_endian_read8(&_ptfunxored[p + 8], is_bigendian);
+			m.start = m.absolute ? (int64_t)start : marker_ticks(start);
+			m.end = m.absolute ? (int64_t)stop : marker_ticks(stop);
+			m.comment = string_at(_ptfunxored, end, (uint32_t)p + 75, is_bigendian);
+			_markers.push_back(m);
+		}
+		break;
+	}
 }
 
 const PTFFormat::block_t*

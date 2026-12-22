@@ -183,6 +183,19 @@ public:
 		mixer_strip_t () : volume (0), mute (false), active (true), has_view (false), shown (true) {}
 	};
 
+	/* Memory location. kind: 0 None (no time), 1 Marker, 2 Selection
+	*/
+	struct marker_t {
+		uint16_t    number;
+		uint8_t     kind;
+		bool        absolute;
+		int64_t     start;
+		int64_t     end;
+		std::string name;
+		std::string comment;
+		marker_t () : number (0), kind (0), absolute (false), start (0), end (0) {}
+	};
+
 	bool find_track(uint16_t index, track_t& tt) const {
 		std::vector<track_t>::const_iterator begin = _tracks.begin();
 		std::vector<track_t>::const_iterator finish = _tracks.end();
@@ -291,6 +304,7 @@ public:
 	const std::vector<audio_track_t>&     audio_tracks () const { return _audio_tracks ; }
 	const std::vector<tracklist_entry_t>& tracklist () const { return _tracklist ; }
 	const std::vector<mixer_strip_t>&     mixer () const { return _mixer ; }
+	const std::vector<marker_t>&          markers () const { return _markers ; }
 	const std::vector<tempo_t>&  tempos () const { return _tempos ; }
 	const std::vector<meter_t>&  meters () const { return _meters ; }
 	uint32_t tempos_unread () const { return _tempos_unread ; }
@@ -309,6 +323,7 @@ private:
 	std::vector<audio_track_t>     _audio_tracks;
 	std::vector<tracklist_entry_t> _tracklist;
 	std::vector<mixer_strip_t>     _mixer;
+	std::vector<marker_t>          _markers;
 	std::vector<tempo_t>  _tempos;
 	std::vector<meter_t>  _meters;
 	uint32_t              _tempos_unread;
@@ -352,6 +367,7 @@ private:
 	void parsetempo(void);
 	void parsetracklist(void);
 	void parsemixer(void);
+	void parsemarkers(void);
 	bool parse_old_strip(const block_t& strip, size_t nch, mixer_strip_t& m);
 	const block_t* find_views(const block_t& b) const;
 	bool text_at(uint32_t p, const char *text) const;

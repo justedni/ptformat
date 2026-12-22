@@ -1,0 +1,44 @@
+#!/bin/sh
+
+[ -e ../../tests.sh ] && . ../../tests.sh
+
+# Memory locations: t.10/markers' session saved in the Pro Tools 7-9 format,
+# then opened and saved again by Pro Tools 8 on a Mac. The same locations as in
+# Pro Tools 10, in shorter 0x2077 blocks.
+NAME="PT8 markers"
+FILE=../../bins/Markers.ptf
+EXPECT='ProTools 8 Session: Samplerate = 44100Hz
+Target samplerate = 48000
+
+0 wavs, 0 regions, 0 active regions
+
+Audio file (WAV#) @ offset, length:
+
+Region (Region#) (WAV#) @ into-sample, length:
+
+MIDI Region (Region#) @ into-sample, length:
+
+Track name (Track#) (Region#) @ Absolute:
+
+MIDI Track name (MIDITrack#) (MIDIRegion#) @ Absolute:
+
+Track name (Track#) (WAV filename) @ Absolute + Into-sample, Length:
+
+Tempo @ Tick: BPM (beat length in ticks):
+@ 0: 120 (960000)
+
+Memory location: Number, Kind, Position (samples, or ticks if Bar|Beat), Name, Comment:
+1 marker @ 0 `First marker`
+2 marker @ 43607 `Absolute marker`
+3 marker @tick 30720000 `Beat marker`
+4 marker @tick 11520000 `Marker overlap 1`
+5 marker @tick 11520000 `Marker overlap 2`
+6 marker @ 308700 `Bridge é ü & "x"`
+7 marker @ 366030 `Here is the max length wwwwwwww`
+8 marker @ 396900 `Location 8`
+9 marker @ 441000 `Marker with comment` comment `I'\''m leaving a comment here, to test the Comments field.`
+10 selection @ 882000-1323000 `Section loc`
+11 none `None marker`
+12 marker @ 26460000 `Far marker`'
+
+run_test
