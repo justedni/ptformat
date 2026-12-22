@@ -300,11 +300,18 @@ int main (int argc, char **argv) {
 					printf(" solosafe");
 				if (m->input_path != PTFFormat::NO_PATH && outputs.count(m->input_path))
 					printf(" in(%d)", m->input_path);
-				if (m->output_path != main_output && m->output_path != PTFFormat::NO_PATH)
-					printf(" out(%d `%s`)", m->output_path, m->output_name.c_str());
+				if (m->output_path != main_output && m->output_path != PTFFormat::NO_PATH) {
+					printf(" out(%d", m->output_path);
+					if (!m->output_name.empty())
+						printf(" `%s`", m->output_name.c_str());
+					printf(")");
+				}
 				printf("\n");
 				for (vector<PTFFormat::send_t>::const_iterator s = m->sends.begin(); s != m->sends.end(); ++s) {
-					printf("  send(%d `%s`) %.1f", s->path, s->path_name.c_str(), s->volume);
+					printf("  send(%d", s->path);
+					if (!s->path_name.empty())
+						printf(" `%s`", s->path_name.c_str());
+					printf(") %.1f", s->volume);
 					for (vector<double>::const_iterator p = s->pans.begin(); p != s->pans.end(); ++p)
 						printf(" pan(%g)", *p);
 					if (s->mute)

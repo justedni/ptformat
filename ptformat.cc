@@ -1485,6 +1485,34 @@ PTFFormat::parse_old_strip(const block_t& strip, size_t nch, mixer_strip_t& m) {
 				m.active = _ptfunxored[c->offset + c->block_size] != 0;
 		}
 	}
+
+	uint64_t q = c1c->child.empty() ? 0 : (uint64_t)c1c->child[0].offset + c1c->child[0].block_size;
+	if (q && q + 3 <= (uint64_t)c1c->offset + c1c->block_size)
+		m.input_path = u_endian_read2(&_ptfunxored[q + 1], is_bigendian);
+
+	bool output = true;
+	for (std::vector<block_t>::const_iterator d = c1c->child.begin(); d != c1c->child.end(); ++d) {
+		if (d->content_type != 0x1023 || d->child.empty())
+			continue;
+		q = (uint64_t)d->child[0].offset + d->child[0].block_size;
+		const bool used = q + 6 <= (uint64_t)d->offset + d->block_size && u_endian_read4(&_ptfunxored[q], is_bigendian) != 0;
+		const uint16_t path = used ? u_endian_read2(&_ptfunxored[q + 4], is_bigendian) : NO_PATH;
+		if (output) {
+			m.output_path = path;
+			output = false;
+			continue;
+		}
+		const block_t *v = find_block(d->child, 0x1029);
+		if (!used || !v || v->block_size < 19 || (uint64_t)v->offset + v->block_size > _len)
+			continue;
+		send_t s;
+		s.path = path;
+		s.volume = (int32_t)u_endian_read4(&_ptfunxored[v->offset + 3], is_bigendian) / 10.0;
+		s.mute = u_endian_read4(&_ptfunxored[v->offset + 7], is_bigendian) != 0;
+		for (size_t c = 0; c < nch && v->block_size >= 19 + 28 * c; c++)
+			s.pans.push_back((int32_t)u_endian_read4(&_ptfunxored[v->offset + 15 + 28 * c], is_bigendian) / 100.0);
+		m.sends.push_back(s);
+	}
 	const block_t *b0b = find_block(strip.child, 0x200b);
 	const block_t *b0a = b0b ? find_block(b0b->child, 0x200a) : NULL;
 	const block_t *b15 = b0a ? find_block(b0a->child, 0x2015) : NULL;
