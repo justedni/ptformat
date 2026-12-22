@@ -2,9 +2,9 @@
 
 [ -e ../../tests.sh ] && . ../../tests.sh
 
-# Sends to Reverb's bus from Audio 1 (-10 dB) and Audio 2 (-5 dB, panned left,
-# muted), Audio 3 and Audio 4 output to Sub's bus, volume automation on Reverb
-# and a master fader at -3 dB. Saved from Pro Tools 8, which stores no path
+# Sends to Reverb's bus from Audio 1 (-20 dB, pre-fader) and Audio 2 (-5 dB,
+# panned left, muted, with volume automation), Audio 3 and Audio 4 output to
+# Sub's bus, volume automation on Reverb and a master fader at -3 dB. Saved from Pro Tools 8, which stores no path
 # names.
 NAME="PT8 sends and routing"
 FILE=../../bins/Routing.ptf
@@ -45,12 +45,13 @@ Track list: Type, Name, View:
 
 Mixer: Name, Fader (dB), Pans:
 `Audio 1` 0.0 pan(0)
-  send(9) -10.1 pan(0)
+  send(9) -19.9 pre pan(0)
 `Audio 2` 0.0 pan(0)
-  send(9) -5.2 pan(-1) muted
+  send(9) 4.7 pan(-1) muted
+  send volume: 0@-5.2 40320@6 79200@-12.5 131040@0.6
 `Audio 3` 0.0 pan(0) out(12)
 `Audio 4` 0.0 pan(0) out(12)
-`Reverb` 0.0 in(9)
+`Reverb` -8.3 in(9)
   volume: 0@0 51840@-11.9 113280@-3.4 206400@-13.2
 `Sub` 0.0 in(12)
 `Master 1` -3.1'

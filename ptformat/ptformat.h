@@ -200,13 +200,14 @@ public:
 		uint16_t            path;
 		std::string         path_name;
 		bool                active;
+		bool                pre_fader;
 		double              volume;
 		bool                mute;
 		std::vector<double> pans;
 		automation_t        volume_automation;
 		automation_t        mute_automation;
 		std::vector<automation_t> pan_automation;
-		send_t () : path (NO_PATH), active (true), volume (0), mute (false) {}
+		send_t () : path (NO_PATH), active (true), pre_fader (false), volume (0), mute (false) {}
 	};
 
 	static const uint16_t NO_PATH = 0xffff;

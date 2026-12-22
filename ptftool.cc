@@ -312,6 +312,8 @@ int main (int argc, char **argv) {
 					if (!s->path_name.empty())
 						printf(" `%s`", s->path_name.c_str());
 					printf(") %.1f", s->volume);
+					if (s->pre_fader)
+						printf(" pre");
 					for (vector<double>::const_iterator p = s->pans.begin(); p != s->pans.end(); ++p)
 						printf(" pan(%g)", *p);
 					if (s->mute)
@@ -319,6 +321,8 @@ int main (int argc, char **argv) {
 					if (!s->active)
 						printf(" inactive");
 					printf("\n");
+					print_automation("send volume", s->volume_automation);
+					print_automation("send mute", s->mute_automation);
 				}
 				print_automation("volume", m->volume_automation);
 				print_automation("mute", m->mute_automation);

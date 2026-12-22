@@ -1271,7 +1271,9 @@ PTFFormat::parse_path(const block_t& io, send_t& s) const {
 	bool found = false, surround = false;
 	int params = 0;
 	for (std::vector<block_t>::const_iterator c = io.child.begin(); c != io.child.end(); ++c) {
-		if (c->content_type == 0x260e) {
+		if (c->content_type == 0x1029 && !found && (uint64_t)c->offset + 3 <= _len) {
+			s.pre_fader = _ptfunxored[c->offset + 2] == 0; // 1 post-fader
+		} else if (c->content_type == 0x260e) {
 			if (found)
 				break;
 			found = true;
@@ -1507,10 +1509,19 @@ PTFFormat::parse_old_strip(const block_t& strip, size_t nch, mixer_strip_t& m) {
 			continue;
 		send_t s;
 		s.path = path;
+		s.pre_fader = _ptfunxored[v->offset + 2] == 0;
 		s.volume = (int32_t)u_endian_read4(&_ptfunxored[v->offset + 3], is_bigendian) / 10.0;
 		s.mute = u_endian_read4(&_ptfunxored[v->offset + 7], is_bigendian) != 0;
 		for (size_t c = 0; c < nch && v->block_size >= 19 + 28 * c; c++)
 			s.pans.push_back((int32_t)u_endian_read4(&_ptfunxored[v->offset + 15 + 28 * c], is_bigendian) / 100.0);
+		int n1025 = 0;
+		for (std::vector<block_t>::const_iterator a = d->child.begin(); a != d->child.end() && n1025 < 2; ++a)
+			if (a->content_type == 0x1025) {
+				if (n1025++ == 0)
+					s.volume_automation = old_automation(*a, 0.1);
+				else
+					s.mute_automation = old_automation(*a, 1);
+			}
 		m.sends.push_back(s);
 	}
 	const block_t *b0b = find_block(strip.child, 0x200b);
