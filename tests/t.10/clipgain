@@ -1,0 +1,72 @@
+#!/bin/sh
+
+[ -e ../../tests.sh ] && . ../../tests.sh
+
+# Clip gain on the clips of Audio 1 (+3 dB), Audio 2 (-6 dB) and Audio 3 (a
+# line: 0 dB, -10 dB, +4 dB), Audio 1 soloed and Audio 2 in solo safe. Audio 3's
+# clip was then moved and its start trimmed: its gain keeps its place in the
+# audio (its anchor, 96000, is before the clip's start).
+NAME="PT10 clip gain and solo"
+FILE=../../bins/ClipGainSolo.ptx
+EXPECT='ProTools 10 Session: Samplerate = 44100Hz
+Target samplerate = 48000
+
+4 wavs, 8 regions, 4 active regions
+
+Audio file (WAV#) @ offset, length:
+`Audio 1-SGNa_01.wav` w(0) @ 0, 530578
+`Audio 2-SGNa_01.wav` w(1) @ 0, 530578
+`Audio 3-SGNa_01.wav` w(2) @ 0, 530578
+`Audio 4-SGNa_01.wav` w(3) @ 0, 530578
+
+Region (Region#) (WAV#) @ into-sample, length:
+`Audio 1-SGNa_01` r(0) w(0) @ 0, 577499
+`Audio 1-SGNa_01-01` r(1) w(0) @ 96000, 385499
+  gain from 96000: 0@3.1
+`Audio 2-SGNa_01` r(2) w(1) @ 0, 577499
+`Audio 2-SGNa_01-01` r(3) w(1) @ 96000, 385499
+  gain from 96000: 0@-5.7
+`Audio 3-SGNa_01` r(4) w(2) @ 0, 577499
+`Audio 3-SGNa_01-01` r(5) w(2) @ 115500, 365999
+  gain from 96000: 0@0 94500@-10.6968 190500@4.29355
+`Audio 4-SGNa_01` r(6) w(3) @ 0, 577499
+`Audio 4-SGNa_01-01` r(7) w(3) @ 96000, 385499
+
+MIDI Region (Region#) @ into-sample, length:
+
+Track name (Track#) (Region#) @ Absolute:
+`Audio 1` t(0) r(1) @ 0
+`Audio 2` t(1) r(3) @ 0
+`Audio 3` t(2) r(5) @ 69000
+`Audio 4` t(3) r(7) @ 0
+
+MIDI Track name (MIDITrack#) (MIDIRegion#) @ Absolute:
+
+Track name (Track#) (WAV filename) @ Absolute + Into-sample, Length:
+`Audio 1` t(0) (Audio 1-SGNa_01.wav) @ 0 + 96000, 385499
+`Audio 2` t(1) (Audio 2-SGNa_01.wav) @ 0 + 96000, 385499
+`Audio 3` t(2) (Audio 3-SGNa_01.wav) @ 69000 + 115500, 365999
+`Audio 4` t(3) (Audio 4-SGNa_01.wav) @ 0 + 96000, 385499
+
+Tempo @ Tick: BPM (beat length in ticks):
+@ 0: 120 (960000)
+
+Audio track name: Channels:
+`Audio 1`: 0
+`Audio 2`: 1
+`Audio 3`: 2
+`Audio 4`: 3
+
+Track list: Type, Name, View:
+0 `Audio 1` shown height(97)
+0 `Audio 2` shown height(97)
+0 `Audio 3` shown height(97)
+0 `Audio 4` shown height(97)
+
+Mixer: Name, Fader (dB), Pans:
+`Audio 1` 0.0 pan(0) solo
+`Audio 2` 0.0 pan(0) solosafe
+`Audio 3` 0.0 pan(0)
+`Audio 4` 0.0 pan(0)'
+
+run_test

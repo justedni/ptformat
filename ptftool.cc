@@ -112,6 +112,12 @@ int main (int argc, char **argv) {
 				a->wave.index,
 				a->sampleoffset,
 				a->length);
+			if (!a->gain.empty()) {
+				printf("  gain from %" PRId64 ":", a->gain_anchor);
+				for (PTFFormat::automation_t::const_iterator g = a->gain.begin(); g != a->gain.end(); ++g)
+					printf(" %" PRIu64 "@%g", g->pos, g->value);
+				printf("\n");
+			}
 		}
 
 		printf("\nMIDI Region (Region#) @ into-sample, length:\n");
@@ -277,6 +283,10 @@ int main (int argc, char **argv) {
 					printf(" hidden");
 				if (m->color != PTFFormat::COLOR_NONE)
 					printf(" color(%d)", m->color);
+				if (m->solo)
+					printf(" solo");
+				if (m->solo_safe)
+					printf(" solosafe");
 				printf("\n");
 				print_automation("volume", m->volume_automation);
 				print_automation("mute", m->mute_automation);

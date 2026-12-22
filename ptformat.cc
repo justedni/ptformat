@@ -1186,7 +1186,7 @@ PTFFormat::automation(const block_t& b, double scale) const {
 			break;
 		const uint32_t pos = u_endian_read4(&_ptfunxored[p], is_bigendian);
 		const int16_t v = (int16_t)u_endian_read2(&_ptfunxored[p + 4], is_bigendian);
-		a.push_back(automation_point_t(pos, v * scale));
+		a.push_back(automation_point_t((uint64_t)(pos * _ratefactor), v * scale));
 	}
 	return a;
 }
@@ -1202,16 +1202,68 @@ PTFFormat::old_automation(const block_t& b, double scale) const {
 	while (a.size() < n && k + 18 <= end) {
 		const uint32_t run = u_endian_read4(&_ptfunxored[k], is_bigendian);
 		uint64_t pos = u_endian_read8(&_ptfunxored[k + 4], is_bigendian);
-		a.push_back(automation_point_t(pos, (int32_t)u_endian_read4(&_ptfunxored[k + 14], is_bigendian) * scale));
+		a.push_back(automation_point_t((uint64_t)(pos * _ratefactor), (int32_t)u_endian_read4(&_ptfunxored[k + 14], is_bigendian) * scale));
 		k += 18;
 		for (uint32_t i = 1; i < run && a.size() < n && k + 6 <= end; i++, k += 6) {
 			pos += u_endian_read2(&_ptfunxored[k], is_bigendian);
-			a.push_back(automation_point_t(pos, (int32_t)u_endian_read4(&_ptfunxored[k + 2], is_bigendian) * scale));
+			a.push_back(automation_point_t((uint64_t)(pos * _ratefactor), (int32_t)u_endian_read4(&_ptfunxored[k + 2], is_bigendian) * scale));
 		}
 		if (run == 0)
 			break;
 	}
 	return a;
+}
+
+/* Clip gain (0x2637): u32 count, then per gain: 01 46 01 00, u32 size, u16,
+*  u32 point count, u16 value size (4), u16, u32 anchor (the clip's offset in its
+*  file when the gain was made), then u32 position from the anchor and float dB
+*  per point
+*/
+std::vector<std::pair<uint64_t, PTFFormat::automation_t> >
+PTFFormat::clip_gains() const {
+	std::vector<std::pair<uint64_t, automation_t> > gains;
+	const block_t *b = find_block(blocks, 0x2637);
+	if (!b || b->block_size < 6)
+		return gains;
+	const uint64_t end = (uint64_t)b->offset + b->block_size;
+	const uint32_t count = u_endian_read4(&_ptfunxored[b->offset + 2], is_bigendian);
+	uint64_t k = (uint64_t)b->offset + 6;
+	for (uint32_t i = 0; i < count && k + 22 <= end; i++) {
+		const uint64_t next = k + 8 + u_endian_read4(&_ptfunxored[k + 4], is_bigendian);
+		const uint32_t n = u_endian_read4(&_ptfunxored[k + 10], is_bigendian);
+		automation_t a;
+		if (u_endian_read2(&_ptfunxored[k + 14], is_bigendian) == 4) {
+			for (uint32_t j = 0; j < n && k + 22 + 8 * (j + 1) <= next && next <= end; j++) {
+				const uint64_t q = k + 22 + 8 * j;
+				const uint32_t bits = u_endian_read4(&_ptfunxored[q + 4], is_bigendian);
+				float db;
+				memcpy(&db, &bits, 4);
+				a.push_back(automation_point_t((uint64_t)(u_endian_read4(&_ptfunxored[q], is_bigendian) * _ratefactor), db));
+			}
+		}
+		gains.push_back(std::make_pair((uint64_t)u_endian_read4(&_ptfunxored[k + 18], is_bigendian), a));
+		k = next;
+	}
+	return gains;
+}
+
+/* Solo: the byte after the first child of the strip's 0x102d. Solo safe: the
+*  byte after the first child of its 0x200a
+*/
+void
+PTFFormat::strip_solo(const block_t& strip, mixer_strip_t& m) const {
+	const block_t *io = find_block(strip.child, 0x261b);
+	const block_t *s = find_block(io ? io->child : strip.child, 0x102d);
+	uint64_t p;
+	if (s && !s->child.empty() && (p = (uint64_t)s->child[0].offset + s->child[0].block_size) < (uint64_t)s->offset + s->block_size)
+		m.solo = _ptfunxored[p] != 0;
+	for (std::vector<block_t>::const_iterator c = strip.child.begin(); c != strip.child.end(); ++c) {
+		const block_t *a = find_block(c->child, 0x200a);
+		if (a && !a->child.empty() && (p = (uint64_t)a->child[0].offset + a->child[0].block_size) < (uint64_t)a->offset + a->block_size) {
+			m.solo_safe = _ptfunxored[p] != 0;
+			break;
+		}
+	}
 }
 
 void
@@ -1225,6 +1277,8 @@ PTFFormat::parsemixer(void) {
 			mixer_strip_t m;
 			m.name = _tracklist[i].name;
 			m.color = strip_color(e);
+			if (_tracklist[i].type != 5) // a master can't be soloed
+				strip_solo(e, m);
 			if (e.content_type == 0x2620) {
 				const block_t *midi = find_block(e.child, 0x2611);
 				const block_t *p = midi ? find_block(midi->child, 0x260a) : NULL;
@@ -1578,6 +1632,7 @@ PTFFormat::parserest(void) {
 	rindex = 0;
 
 	// Parse sources->regions
+	const std::vector<std::pair<uint64_t, automation_t> > gains = clip_gains();
 	for (vector<PTFFormat::block_t>::iterator b = blocks.begin();
 			b != blocks.end(); ++b) {
 		if (b->content_type == 0x100b || b->content_type == 0x262a) {
@@ -1596,6 +1651,14 @@ PTFFormat::parserest(void) {
 					r.name = regionname;
 					r.index = rindex;
 					parse_region_info(j, *d, r);
+					// Clip gain: index in 0x2637 at the end of the region's 0x2628, or -1
+					if (d->content_type == 0x2628 && d->block_size >= 4) {
+						const uint32_t g = u_endian_read4(&_ptfunxored[d->offset + d->block_size - 4], is_bigendian);
+						if (g < gains.size()) {
+							r.gain = gains[g].second;
+							r.gain_anchor = (int64_t)(gains[g].first * _ratefactor);
+						}
+					}
 
 					_regions.push_back(r);
 					rindex++;
