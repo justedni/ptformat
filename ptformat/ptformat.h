@@ -196,6 +196,21 @@ public:
 	*/
 	enum { COLOR_NONE = 0xfffe };
 
+	struct send_t {
+		uint16_t            path;
+		std::string         path_name;
+		bool                active;
+		double              volume;
+		bool                mute;
+		std::vector<double> pans;
+		automation_t        volume_automation;
+		automation_t        mute_automation;
+		std::vector<automation_t> pan_automation;
+		send_t () : path (NO_PATH), active (true), volume (0), mute (false) {}
+	};
+
+	static const uint16_t NO_PATH = 0xffff;
+
 	struct mixer_strip_t {
 		std::string         name;
 		double              volume;
@@ -210,7 +225,11 @@ public:
 		automation_t        volume_automation;
 		automation_t        mute_automation;
 		std::vector<automation_t> pan_automation;
-		mixer_strip_t () : volume (0), mute (false), active (true), has_view (false), shown (true), color (COLOR_NONE), solo (false), solo_safe (false) {}
+		uint16_t            input_path;
+		uint16_t            output_path;
+		std::string         output_name;
+		std::vector<send_t> sends;
+		mixer_strip_t () : volume (0), mute (false), active (true), has_view (false), shown (true), color (COLOR_NONE), solo (false), solo_safe (false), input_path (NO_PATH), output_path (NO_PATH) {}
 	};
 
 	/* Memory location. kind: 0 None (no time), 1 Marker, 2 Selection
@@ -404,6 +423,7 @@ private:
 	automation_t old_automation(const block_t& b, double scale) const;
 	std::vector<std::pair<uint64_t, automation_t> > clip_gains() const;
 	void strip_solo(const block_t& strip, mixer_strip_t& m) const;
+	bool parse_path(const block_t& io, send_t& s) const;
 	const block_t* find_views(const block_t& b) const;
 	bool text_at(uint32_t p, const char *text) const;
 	const block_t* find_block(const std::vector<block_t>& blks, uint16_t ctype) const;

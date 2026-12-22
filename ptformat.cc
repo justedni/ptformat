@@ -1266,6 +1266,58 @@ PTFFormat::strip_solo(const block_t& strip, mixer_strip_t& m) const {
 	}
 }
 
+bool
+PTFFormat::parse_path(const block_t& io, send_t& s) const {
+	bool found = false, surround = false;
+	int params = 0;
+	for (std::vector<block_t>::const_iterator c = io.child.begin(); c != io.child.end(); ++c) {
+		if (c->content_type == 0x260e) {
+			if (found)
+				break;
+			found = true;
+			if ((uint64_t)c->offset + 6 <= _len) {
+				s.path = u_endian_read2(&_ptfunxored[c->offset + 2], is_bigendian);
+				s.active = _ptfunxored[c->offset + 5] != 0;
+			}
+			if (c->block_size >= 42 && (uint64_t)c->offset + c->block_size <= _len) {
+				const uint32_t n = u_endian_read4(&_ptfunxored[c->offset + 38], is_bigendian);
+				if (n <= c->block_size - 42)
+					s.path_name.assign((const char *)&_ptfunxored[c->offset + 42], n);
+			}
+		} else if (found && c->content_type == 0x260a && (uint64_t)c->offset + 30 <= _len) {
+			int16_t v = (int16_t)u_endian_read2(&_ptfunxored[c->offset + 28], is_bigendian);
+			if (params == 0) {
+				s.volume = v / 10.0;
+				s.volume_automation = automation(*c, 0.1);
+			} else if (params == 1) {
+				s.mute = v != 0;
+				s.mute_automation = automation(*c, 1);
+			}
+			params++;
+		} else if (found && c->content_type == 0x260c) {
+			// One channel's panner: a stereo one has a single parameter, the pan
+			const block_t *pan = NULL;
+			int n = 0;
+			for (std::vector<block_t>::const_iterator p = c->child.begin(); p != c->child.end(); ++p)
+				if (p->content_type == 0x260a) {
+					pan = &*p;
+					n++;
+				}
+			if (n == 1 && (uint64_t)pan->offset + 30 <= _len) {
+				s.pans.push_back((int16_t)u_endian_read2(&_ptfunxored[pan->offset + 28], is_bigendian) / 100.0);
+				s.pan_automation.push_back(automation(*pan, 0.01));
+			}
+			else if (n > 1)
+				surround = true;
+		}
+	}
+	if (surround) {
+		s.pans.clear();
+		s.pan_automation.clear();
+	}
+	return found && params > 0;
+}
+
 void
 PTFFormat::parsemixer(void) {
 	const block_t *mixer = find_block(blocks, 0x2624);
@@ -1289,50 +1341,38 @@ PTFFormat::parsemixer(void) {
 				continue;
 			}
 			const block_t *strip = find_block(e.child, 0x261b);
-			const block_t *io = strip ? find_block(strip->child, 0x260d) : NULL;
-			if (!io)
+			if (!strip)
 				continue;
-			bool output = false, surround = false;
-			int params = 0;
-			for (std::vector<block_t>::const_iterator c = io->child.begin(); c != io->child.end(); ++c) {
-				if (c->content_type == 0x260e) {
-					if (output)
-						break; // a send
-					output = true;
-					if ((uint64_t)c->offset + 6 <= _len)
-						m.active = _ptfunxored[c->offset + 5] != 0;
-				} else if (output && c->content_type == 0x260a && (uint64_t)c->offset + 30 <= _len) {
-					int16_t v = (int16_t)u_endian_read2(&_ptfunxored[c->offset + 28], is_bigendian);
-					if (params == 0) {
-						m.volume = v / 10.0;
-						m.volume_automation = automation(*c, 0.1);
-					} else if (params == 1) {
-						m.mute = v != 0;
-						m.mute_automation = automation(*c, 1);
-					}
-					params++;
-				} else if (output && c->content_type == 0x260c) {
-					// One channel's panner: a stereo one has a single parameter, the pan
-					const block_t *pan = NULL;
-					int n = 0;
-					for (std::vector<block_t>::const_iterator p = c->child.begin(); p != c->child.end(); ++p)
-						if (p->content_type == 0x260a) {
-							pan = &*p;
-							n++;
-						}
-					if (n == 1 && (uint64_t)pan->offset + 30 <= _len) {
-						m.pans.push_back((int16_t)u_endian_read2(&_ptfunxored[pan->offset + 28], is_bigendian) / 100.0);
-						m.pan_automation.push_back(automation(*pan, 0.01));
-					}
-					else if (n > 1)
-						surround = true;
+			// The output, then the sends
+			bool output = false;
+			for (std::vector<block_t>::const_iterator c = strip->child.begin(); c != strip->child.end(); ++c) {
+				send_t s;
+				if (c->content_type != 0x260d || !parse_path(*c, s)) {
+					if (!output && c->content_type == 0x260d)
+						break;
+					continue;
 				}
+				if (output) {
+					m.sends.push_back(s);
+					continue;
+				}
+				output = true;
+				m.output_path = s.path;
+				m.output_name = s.path_name;
+				m.active = s.active;
+				m.volume = s.volume;
+				m.mute = s.mute;
+				m.pans = s.pans;
+				m.volume_automation = s.volume_automation;
+				m.mute_automation = s.mute_automation;
+				m.pan_automation = s.pan_automation;
 			}
-			if (surround) {
-				m.pans.clear();
-				m.pan_automation.clear();
-			}
-			if (output && params > 0)
+			// After the strip's 0x102d: a byte, then the input's path
+			const block_t *in = find_block(strip->child, 0x102d);
+			const uint64_t p = in ? (uint64_t)in->offset + in->block_size : 0;
+			if (in && p + 3 <= (uint64_t)strip->offset + strip->block_size)
+				m.input_path = u_endian_read2(&_ptfunxored[p + 1], is_bigendian);
+			if (output)
 				_mixer.push_back(m);
 		}
 		return;

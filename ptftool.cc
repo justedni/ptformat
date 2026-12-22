@@ -22,6 +22,7 @@
 #include "ptformat/ptformat.h"
 #include <inttypes.h> // PRIxyy
 #include <cstdio>
+#include <map>
 #include <stdlib.h>
 #include <string>
 
@@ -269,6 +270,16 @@ int main (int argc, char **argv) {
 
 		if (!ptf.mixer().empty()) {
 			printf("\nMixer: Name, Fader (dB), Pans:\n");
+			map<uint16_t, int> outputs;
+			uint16_t main_output = PTFFormat::NO_PATH;
+			for (vector<PTFFormat::mixer_strip_t>::const_iterator
+					m = ptf.mixer().begin();
+					m != ptf.mixer().end(); ++m) {
+				if (m->output_path != PTFFormat::NO_PATH && ++outputs[m->output_path] > outputs[main_output])
+					main_output = m->output_path;
+				for (vector<PTFFormat::send_t>::const_iterator s = m->sends.begin(); s != m->sends.end(); ++s)
+					outputs[s->path];
+			}
 			for (vector<PTFFormat::mixer_strip_t>::const_iterator
 					m = ptf.mixer().begin();
 					m != ptf.mixer().end(); ++m) {
@@ -287,7 +298,21 @@ int main (int argc, char **argv) {
 					printf(" solo");
 				if (m->solo_safe)
 					printf(" solosafe");
+				if (m->input_path != PTFFormat::NO_PATH && outputs.count(m->input_path))
+					printf(" in(%d)", m->input_path);
+				if (m->output_path != main_output && m->output_path != PTFFormat::NO_PATH)
+					printf(" out(%d `%s`)", m->output_path, m->output_name.c_str());
 				printf("\n");
+				for (vector<PTFFormat::send_t>::const_iterator s = m->sends.begin(); s != m->sends.end(); ++s) {
+					printf("  send(%d `%s`) %.1f", s->path, s->path_name.c_str(), s->volume);
+					for (vector<double>::const_iterator p = s->pans.begin(); p != s->pans.end(); ++p)
+						printf(" pan(%g)", *p);
+					if (s->mute)
+						printf(" muted");
+					if (!s->active)
+						printf(" inactive");
+					printf("\n");
+				}
 				print_automation("volume", m->volume_automation);
 				print_automation("mute", m->mute_automation);
 				for (size_t p = 0; p < m->pan_automation.size(); p++)
