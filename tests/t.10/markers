@@ -31,16 +31,16 @@ Tempo @ Tick: BPM (beat length in ticks):
 
 Memory location: Number, Kind, Position (samples, or ticks if Bar|Beat), Name, Comment:
 1 marker @ 0 `First marker`
-2 marker @ 43607 `Absolute marker`
+2 marker @ 47463 `Absolute marker`
 3 marker @tick 30720000 `Beat marker`
 4 marker @tick 11520000 `Marker overlap 1`
 5 marker @tick 11520000 `Marker overlap 2`
-6 marker @ 308700 `Bridge é ü & "x"`
-7 marker @ 366030 `Here is the max length wwwwwwww`
-8 marker @ 396900 `Location 8`
-9 marker @ 441000 `Marker with comment` comment `I'\''m leaving a comment here, to test the Comments field.`
-10 selection @ 882000-1323000 `Section loc`
+6 marker @ 336000 `Bridge é ü & "x"`
+7 marker @ 398400 `Here is the max length wwwwwwww`
+8 marker @ 432000 `Location 8`
+9 marker @ 480000 `Marker with comment` comment `I'\''m leaving a comment here, to test the Comments field.`
+10 selection @ 960000-1440000 `Section loc`
 11 none `None marker`
-12 marker @ 26460000 `Far marker`'
+12 marker @ 28800000 `Far marker`'
 
 run_test

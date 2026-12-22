@@ -1127,8 +1127,8 @@ PTFFormat::parsemarkers(void) {
 			m.name = std::string((const char *)&_ptfunxored[o + 12], namelen);
 			const uint64_t start = u_endian_read8(&_ptfunxored[p], is_bigendian);
 			const uint64_t stop = u_endian_read8(&_ptfunxored[p + 8], is_bigendian);
-			m.start = m.absolute ? (int64_t)start : marker_ticks(start);
-			m.end = m.absolute ? (int64_t)stop : marker_ticks(stop);
+			m.start = m.absolute ? (int64_t)(start * _ratefactor) : marker_ticks(start);
+			m.end = m.absolute ? (int64_t)(stop * _ratefactor) : marker_ticks(stop);
 			m.comment = string_at(_ptfunxored, end, (uint32_t)p + 75, is_bigendian);
 			_markers.push_back(m);
 		}
