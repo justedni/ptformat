@@ -1148,6 +1148,28 @@ PTFFormat::find_views(const block_t& b) const {
 	return NULL;
 }
 
+uint16_t
+PTFFormat::strip_color(const block_t& strip) const {
+	for (std::vector<block_t>::const_iterator s = strip.child.begin(); s != strip.child.end(); ++s) {
+		const block_t *a = find_block(s->child, 0x200a);
+		const block_t *c = a ? find_block(a->child, 0x2015) : NULL;
+		if (!c || c->child.empty())
+			continue;
+		const block_t& first = c->child[0];
+		const uint64_t end = (uint64_t)c->offset + c->block_size;
+		const uint64_t q = (uint64_t)first.offset + first.block_size;
+		if (q + 12 > end)
+			continue;
+		uint64_t p = q + 23 + u_endian_read4(&_ptfunxored[q + 8], is_bigendian);
+		for (std::vector<block_t>::const_iterator k = c->child.begin() + 1; k != c->child.end(); ++k)
+			if ((uint64_t)k->offset - 7 < p)
+				p += k->block_size + 7;
+		if (p + 2 <= end)
+			return u_endian_read2(&_ptfunxored[p], is_bigendian);
+	}
+	return COLOR_NONE;
+}
+
 void
 PTFFormat::parsemixer(void) {
 	const block_t *mixer = find_block(blocks, 0x2624);
@@ -1158,6 +1180,7 @@ PTFFormat::parsemixer(void) {
 			const block_t& e = mixer->child[i];
 			mixer_strip_t m;
 			m.name = _tracklist[i].name;
+			m.color = strip_color(e);
 			if (e.content_type == 0x2620) {
 				const block_t *midi = find_block(e.child, 0x2611);
 				const block_t *p = midi ? find_block(midi->child, 0x260a) : NULL;
@@ -1226,6 +1249,7 @@ PTFFormat::parsemixer(void) {
 			const block_t& e = old->child[i];
 			mixer_strip_t m;
 			m.name = _tracklist[i].name;
+			m.color = strip_color(e);
 			if (e.content_type == 0x200f) {
 				const block_t *b35 = find_block(e.child, 0x2035);
 				const block_t *b36 = b35 ? find_block(b35->child, 0x2036) : NULL;
@@ -1706,6 +1730,8 @@ PTFFormat::parserest(void) {
 										ti.muted = (_ptfunxored[e->offset + 2] == 0x01);
 										ti.overlap = _ptfunxored[e->offset + 17];
 									}
+									if (e->block_size > 19)
+										ti.color = u_endian_read2(&_ptfunxored[e->offset + 18], is_bigendian);
 									if (ti.reg.index != 65535) {
 										_tracks.push_back(ti);
 									}

@@ -1,0 +1,75 @@
+#!/bin/sh
+
+[ -e ../../tests.sh ] && . ../../tests.sh
+
+# Colours: the same session saved by Pro Tools 12, with Audio 1 set to row 1
+# column 9 of the palette. Pro Tools 12 adds a 0x2104 block inside 0x2015,
+# before the track colour.
+NAME="PT12 colours"
+FILE=../../bins/Colours12.ptx
+EXPECT='ProTools 12 Session: Samplerate = 44100Hz
+Target samplerate = 48000
+
+4 wavs, 8 regions, 5 active regions
+
+Audio file (WAV#) @ offset, length:
+`Audio 1-SGNa_01.wav` w(0) @ 0, 264600
+`Audio 2-SGNa_01.wav` w(1) @ 0, 264600
+`Audio 3-SGNa_01.wav` w(2) @ 0, 264600
+`Audio 4-SGNa_01.wav` w(3) @ 0, 264600
+
+Region (Region#) (WAV#) @ into-sample, length:
+`Audio 1-SGNa_01` r(0) w(0) @ 0, 288000
+`Audio 1-SGNa_01-01` r(1) w(0) @ 96000, 96000
+`Audio 2-SGNa_01` r(2) w(1) @ 0, 288000
+`Audio 2-SGNa_01-01` r(3) w(1) @ 96000, 96000
+`Audio 3-SGNa_01` r(4) w(2) @ 0, 288000
+`Audio 3-SGNa_01-01` r(5) w(2) @ 96000, 96000
+`Audio 4-SGNa_01` r(6) w(3) @ 0, 288000
+`Audio 4-SGNa_01-01` r(7) w(3) @ 96000, 96000
+
+MIDI Region (Region#) @ into-sample, length:
+
+Track name (Track#) (Region#) @ Absolute:
+`Audio 1` t(0) r(1) @ 0
+`Audio 2` t(1) r(3) @ 96000
+`Audio 2` t(1) r(3) @ 385499 color(29)
+`Audio 3` t(2) r(5) @ 192000
+`Audio 4` t(3) r(7) @ 288000
+
+MIDI Track name (MIDITrack#) (MIDIRegion#) @ Absolute:
+
+Track name (Track#) (WAV filename) @ Absolute + Into-sample, Length:
+`Audio 1` t(0) (Audio 1-SGNa_01.wav) @ 0 + 96000, 96000
+`Audio 2` t(1) (Audio 2-SGNa_01.wav) @ 96000 + 96000, 96000
+`Audio 2` t(1) (Audio 2-SGNa_01.wav) @ 385499 + 96000, 96000
+`Audio 3` t(2) (Audio 3-SGNa_01.wav) @ 192000 + 96000, 96000
+`Audio 4` t(3) (Audio 4-SGNa_01.wav) @ 288000 + 96000, 96000
+
+Tempo @ Tick: BPM (beat length in ticks):
+@ 0: 120 (960000)
+
+Audio track name: Channels:
+`Audio 1`: 0
+`Audio 2`: 1
+`Audio 3`: 2
+`Audio 4`: 3
+`Audio 5`: 4 5
+
+Track list: Type, Name, View:
+0 `Audio 1` shown height(43)
+0 `Audio 2` shown height(43)
+0 `Audio 3` shown height(43)
+0 `Audio 4` shown height(43)
+0 `Audio 5` shown height(43)
+1 `MIDI 1` shown height(43)
+
+Mixer: Name, Fader (dB), Pans:
+`Audio 1` 0.0 pan(0) color(33)
+`Audio 2` 0.0 pan(0)
+`Audio 3` 0.0 pan(0)
+`Audio 4` 0.0 pan(0)
+`Audio 5` 0.0 pan(-1) pan(1)
+`MIDI 1` 0.0'
+
+run_test

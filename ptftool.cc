@@ -138,6 +138,8 @@ int main (int argc, char **argv) {
 				printf(" overlap(%d)", a->overlap);
 			if (a->hidden_head)
 				printf(" hidden(%" PRId64 ")", a->hidden_head);
+			if (a->color != PTFFormat::COLOR_NONE)
+				printf(" color(%d)", a->color);
 			if (a->channel != a->index)
 				printf(" channel(%d)", a->channel);
 			printf("\n");
@@ -257,6 +259,8 @@ int main (int argc, char **argv) {
 					printf(" inactive");
 				if (m->has_view && !m->shown)
 					printf(" hidden");
+				if (m->color != PTFFormat::COLOR_NONE)
+					printf(" color(%d)", m->color);
 				printf("\n");
 			}
 		}

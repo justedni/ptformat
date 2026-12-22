@@ -111,6 +111,7 @@ public:
 		uint8_t     overlap;
 		int64_t     hidden_head;
 		uint16_t    channel;
+		uint16_t    color;
 
 		bool operator <(const track_t& other) const {
 			return (this->index < other.index);
@@ -119,7 +120,7 @@ public:
 		bool operator ==(const track_t& other) const {
 			return (this->index == other.index);
 		}
-		track_t (uint16_t idx = 0) : index (idx), playlist (0), muted (false), overlap (0), hidden_head (0), channel (idx) {}
+		track_t (uint16_t idx = 0) : index (idx), playlist (0), muted (false), overlap (0), hidden_head (0), channel (idx), color (COLOR_NONE) {}
 	};
 
 	struct audio_track_t {
@@ -172,6 +173,12 @@ public:
 		meter_t () : tick (0), bar (0), num (0), den (0) {}
 	};
 
+	/* Colours (PT7 and later) are a position in Pro Tools' colour palette:
+	*  25 + 24 * row + column, from the top left swatch. COLOR_NONE: not set,
+	*  Pro Tools draws its default colour.
+	*/
+	enum { COLOR_NONE = 0xfffe };
+
 	struct mixer_strip_t {
 		std::string         name;
 		double              volume;
@@ -180,7 +187,8 @@ public:
 		std::vector<double> pans;
 		bool                has_view;
 		bool                shown;
-		mixer_strip_t () : volume (0), mute (false), active (true), has_view (false), shown (true) {}
+		uint16_t            color;
+		mixer_strip_t () : volume (0), mute (false), active (true), has_view (false), shown (true), color (COLOR_NONE) {}
 	};
 
 	/* Memory location. kind: 0 None (no time), 1 Marker, 2 Selection
@@ -369,6 +377,7 @@ private:
 	void parsemixer(void);
 	void parsemarkers(void);
 	bool parse_old_strip(const block_t& strip, size_t nch, mixer_strip_t& m);
+	uint16_t strip_color(const block_t& strip) const;
 	const block_t* find_views(const block_t& b) const;
 	bool text_at(uint32_t p, const char *text) const;
 	const block_t* find_block(const std::vector<block_t>& blks, uint16_t ctype) const;
