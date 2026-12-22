@@ -1853,6 +1853,7 @@ PTFFormat::parserest(void) {
 					c != b->child.end(); ++c) {
 				if (c->content_type == 0x1052) {
 					trackname = parsestring(c->offset + 2);
+					uint64_t previous = 0;
 					for (vector<PTFFormat::block_t>::iterator d = c->child.begin();
 							d != c->child.end(); ++d) {
 						if (d->content_type == 0x1050) {
@@ -1889,6 +1890,15 @@ PTFFormat::parserest(void) {
 										verbose_printf("dropped region %d\n", rawindex);
 										continue;
 									}
+									if (start < previous) {
+										const int64_t head = (int64_t)((previous - start) * _ratefactor);
+										if (head < ti.reg.length) {
+											ti.reg.sampleoffset += head;
+											ti.reg.length -= head;
+											start = previous;
+										}
+									}
+									previous = start;
 									ti.reg.startpos = start * _ratefactor;
 									if (e->block_size > 17) {
 										ti.muted = (_ptfunxored[e->offset + 2] == 0x01);
@@ -1922,7 +1932,7 @@ PTFFormat::parserest(void) {
 		return found;
 
 	/* Sort track entries by index */
-	std::sort(_tracks.begin(), _tracks.end());
+	std::stable_sort(_tracks.begin(), _tracks.end());
 
 	/* Renumber track entries to be gapless */
 	for (std::vector<track_t>::iterator tr = _tracks.begin() + 1;
