@@ -336,6 +336,16 @@ int main (int argc, char **argv) {
 					print_automation(p ? "pan 2" : "pan 1", m->pan_automation[p]);
 			}
 		}
+
+		if (!ptf.plugins().empty()) {
+			printf("\nPlugins: Track, Slot, Name:\n");
+			for (vector<PTFFormat::track_plugins_t>::const_iterator
+					t = ptf.plugins().begin();
+					t != ptf.plugins().end(); ++t)
+				for (vector<PTFFormat::plugin_t>::const_iterator p = t->plugins.begin(); p != t->plugins.end(); ++p)
+					printf("`%s` %c `%s`%s%s\n", t->track.c_str(), 'A' + p->slot, p->name.c_str(),
+						p->multi_mono ? " multimono" : "", p->active ? "" : " inactive");
+		}
 		break;
 	}
 	exit(0);

@@ -236,6 +236,19 @@ public:
 		mixer_strip_t () : volume (0), mute (false), active (true), has_view (false), shown (true), color (COLOR_NONE), solo (false), solo_safe (false), input_path (NO_PATH), output_path (NO_PATH) {}
 	};
 
+	struct plugin_t {
+		uint8_t     slot;
+		std::string name;
+		bool        active;
+		bool        multi_mono;
+		plugin_t () : slot (0), active (true), multi_mono (false) {}
+	};
+
+	struct track_plugins_t {
+		std::string           track;
+		std::vector<plugin_t> plugins;
+	};
+
 	/* Memory location. kind: 0 None (no time), 1 Marker, 2 Selection
 	*/
 	struct marker_t {
@@ -357,6 +370,7 @@ public:
 	const std::vector<audio_track_t>&     audio_tracks () const { return _audio_tracks ; }
 	const std::vector<tracklist_entry_t>& tracklist () const { return _tracklist ; }
 	const std::vector<mixer_strip_t>&     mixer () const { return _mixer ; }
+	const std::vector<track_plugins_t>&   plugins () const { return _plugins ; }
 	const std::vector<marker_t>&          markers () const { return _markers ; }
 	const std::vector<tempo_t>&  tempos () const { return _tempos ; }
 	const std::vector<meter_t>&  meters () const { return _meters ; }
@@ -376,6 +390,8 @@ private:
 	std::vector<audio_track_t>     _audio_tracks;
 	std::vector<tracklist_entry_t> _tracklist;
 	std::vector<mixer_strip_t>     _mixer;
+	std::vector<track_plugins_t>   _plugins;
+	std::vector<std::pair<std::string, std::string> > _plugin_list;
 	std::vector<marker_t>          _markers;
 	std::vector<tempo_t>  _tempos;
 	std::vector<meter_t>  _meters;
@@ -427,6 +443,9 @@ private:
 	automation_t old_automation(const block_t& b, double scale) const;
 	std::vector<std::pair<uint64_t, automation_t> > clip_gains() const;
 	void strip_solo(const block_t& strip, mixer_strip_t& m) const;
+	void parse_plugin_list(void);
+	void strip_plugins(const block_t& strip, const std::string& name);
+	const block_t* find_nested(const block_t& b, uint16_t ctype) const;
 	bool parse_path(const block_t& io, send_t& s) const;
 	const block_t* find_views(const block_t& b) const;
 	bool text_at(uint32_t p, const char *text) const;

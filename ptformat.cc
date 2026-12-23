@@ -290,6 +290,8 @@ PTFFormat::cleanup(void) {
 	_audio_tracks.clear();
 	_tracklist.clear();
 	_mixer.clear();
+	_plugins.clear();
+	_plugin_list.clear();
 	_markers.clear();
 	_meters.clear();
 	_tempos_unread = 0;
@@ -670,6 +672,7 @@ PTFFormat::parse(void) {
 	parsefades();
 	parsetempo();
 	parsetracklist();
+	parse_plugin_list();
 	parsemixer();
 	parsemarkers();
 	return 0;
@@ -1247,9 +1250,6 @@ PTFFormat::clip_gains() const {
 	return gains;
 }
 
-/* Solo: the byte after the first child of the strip's 0x102d. Solo safe: the
-*  byte after the first child of its 0x200a
-*/
 void
 PTFFormat::strip_solo(const block_t& strip, mixer_strip_t& m) const {
 	const block_t *io = find_block(strip.child, 0x261b);
@@ -1264,6 +1264,81 @@ PTFFormat::strip_solo(const block_t& strip, mixer_strip_t& m) const {
 			break;
 		}
 	}
+}
+
+void
+PTFFormat::parse_plugin_list(void) {
+	const block_t *list = find_block(blocks, 0x1018);
+	if (!list)
+		return;
+	for (std::vector<block_t>::const_iterator e = list->child.begin(); e != list->child.end(); ++e) {
+		if (e->content_type != 0x1017 || e->block_size < 19 || (uint64_t)e->offset + e->block_size > _len)
+			continue;
+		const uint32_t n = u_endian_read4(&_ptfunxored[e->offset + 3], is_bigendian);
+		if (n > e->block_size - 7 - 12)
+			continue;
+		const char *name = (const char *)&_ptfunxored[e->offset + 7];
+		_plugin_list.push_back(std::make_pair(std::string(name + n, 12), std::string(name, n)));
+	}
+}
+
+const PTFFormat::block_t*
+PTFFormat::find_nested(const block_t& b, uint16_t ctype) const {
+	for (std::vector<block_t>::const_iterator c = b.child.begin(); c != b.child.end(); ++c) {
+		if (c->content_type == ctype)
+			return &*c;
+		const block_t *f = find_nested(*c, ctype);
+		if (f)
+			return f;
+	}
+	return NULL;
+}
+
+void
+PTFFormat::strip_plugins(const block_t& strip, const std::string& name) {
+	const block_t *s = find_block(strip.child, 0x261b);
+	if (!s)
+		s = find_block(strip.child, 0x101c);
+	if (!s)
+		s = &strip;
+	const block_t *slots = find_block(s->child, 0x2627);
+	if (!slots)
+		slots = find_block(s->child, 0x101a);
+	if (!slots)
+		return;
+	track_plugins_t t;
+	t.track = name;
+	uint8_t slot = 0;
+	for (std::vector<block_t>::const_iterator c = slots->child.begin(); c != slots->child.end(); ++c) {
+		const uint16_t ct = c->content_type;
+		if (ct != 0x1030 && ct != 0x1031 && ct != 0x1036 && ct != 0x2616 && ct != 0x2617 && ct != 0x2625)
+			continue;
+		const block_t *st = (ct == 0x1036 || ct == 0x2625) ? NULL : find_nested(*c, 0x1038);
+		if (st && st->block_size >= 30 && (uint64_t)st->offset + 30 <= _len) {
+			const std::string codes((const char *)&_ptfunxored[st->offset + 18], 12);
+			std::string swapped(codes);
+			for (int i = 0; i < 12; i += 4)
+				std::reverse(swapped.begin() + i, swapped.begin() + i + 4);
+			plugin_t p;
+			p.slot = slot;
+			p.multi_mono = ct == 0x1031 || ct == 0x2617;
+			if ((uint64_t)st->offset + st->block_size < _len)
+				p.active = _ptfunxored[st->offset + st->block_size] != 0;
+			// The list may hold another channel format of it: then match the manufacturer and product only
+			for (int len = 12; len >= 8 && p.name.empty(); len -= 4)
+				for (std::vector<std::pair<std::string, std::string> >::const_iterator l = _plugin_list.begin(); l != _plugin_list.end(); ++l)
+					if (!l->first.compare(0, len, codes, 0, len) || !l->first.compare(0, len, swapped, 0, len)) {
+						p.name = l->second;
+						break;
+					}
+			if (p.name.empty())
+				p.name = codes.substr(0, 4) + "/" + codes.substr(4, 4) + "/" + codes.substr(8, 4);
+			t.plugins.push_back(p);
+		}
+		slot++;
+	}
+	if (!t.plugins.empty())
+		_plugins.push_back(t);
 }
 
 bool
@@ -1331,6 +1406,7 @@ PTFFormat::parsemixer(void) {
 			mixer_strip_t m;
 			m.name = _tracklist[i].name;
 			m.color = strip_color(e);
+			strip_plugins(e, m.name);
 			if (_tracklist[i].type != 5) // a master can't be soloed
 				strip_solo(e, m);
 			if (e.content_type == 0x2620) {
@@ -1397,6 +1473,7 @@ PTFFormat::parsemixer(void) {
 			mixer_strip_t m;
 			m.name = _tracklist[i].name;
 			m.color = strip_color(e);
+			strip_plugins(e, m.name);
 			if (e.content_type == 0x200f) {
 				const block_t *b35 = find_block(e.child, 0x2035);
 				const block_t *b36 = b35 ? find_block(b35->child, 0x2036) : NULL;
@@ -1453,6 +1530,7 @@ PTFFormat::parsemixer(void) {
 	for (size_t i = 0; i < strips.size(); i++) {
 		mixer_strip_t m;
 		m.name = names[i];
+		strip_plugins(*strips[i], m.name);
 		if (parse_old_strip(*strips[i], nch[i], m))
 			_mixer.push_back(m);
 	}
