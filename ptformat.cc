@@ -1201,12 +1201,12 @@ PTFFormat::old_automation(const block_t& b, double scale) const {
 	uint64_t k = (uint64_t)b.offset + 6;
 	while (a.size() < n && k + 18 <= end) {
 		const uint32_t run = u_endian_read4(&_ptfunxored[k], is_bigendian);
-		uint64_t pos = u_endian_read8(&_ptfunxored[k + 4], is_bigendian);
+		const uint64_t pos = u_endian_read8(&_ptfunxored[k + 4], is_bigendian);
 		a.push_back(automation_point_t((uint64_t)(pos * _ratefactor), (int32_t)u_endian_read4(&_ptfunxored[k + 14], is_bigendian) * scale));
 		k += 18;
 		for (uint32_t i = 1; i < run && a.size() < n && k + 6 <= end; i++, k += 6) {
-			pos += u_endian_read2(&_ptfunxored[k], is_bigendian);
-			a.push_back(automation_point_t((uint64_t)(pos * _ratefactor), (int32_t)u_endian_read4(&_ptfunxored[k + 2], is_bigendian) * scale));
+			const uint64_t p = pos + u_endian_read2(&_ptfunxored[k], is_bigendian);
+			a.push_back(automation_point_t((uint64_t)(p * _ratefactor), (int32_t)u_endian_read4(&_ptfunxored[k + 2], is_bigendian) * scale));
 		}
 		if (run == 0)
 			break;
@@ -1515,12 +1515,15 @@ PTFFormat::parse_old_strip(const block_t& strip, size_t nch, mixer_strip_t& m) {
 		for (size_t c = 0; c < nch && v->block_size >= 19 + 28 * c; c++)
 			s.pans.push_back((int32_t)u_endian_read4(&_ptfunxored[v->offset + 15 + 28 * c], is_bigendian) / 100.0);
 		int n1025 = 0;
-		for (std::vector<block_t>::const_iterator a = d->child.begin(); a != d->child.end() && n1025 < 2; ++a)
-			if (a->content_type == 0x1025) {
+		for (std::vector<block_t>::const_iterator a = d->child.begin(); a != d->child.end(); ++a)
+			if (a->content_type == 0x1025 && n1025 < 2) {
 				if (n1025++ == 0)
 					s.volume_automation = old_automation(*a, 0.1);
 				else
 					s.mute_automation = old_automation(*a, 1);
+			} else if (a->content_type == 0x1026 && s.pan_automation.size() < s.pans.size()) {
+				const block_t *pan = find_block(a->child, 0x1025);
+				s.pan_automation.push_back(pan ? old_automation(*pan, 0.01) : automation_t());
 			}
 		m.sends.push_back(s);
 	}

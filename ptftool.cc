@@ -327,6 +327,8 @@ int main (int argc, char **argv) {
 					printf("\n");
 					print_automation("send volume", s->volume_automation);
 					print_automation("send mute", s->mute_automation);
+					for (size_t p = 0; p < s->pan_automation.size(); p++)
+						print_automation(p ? "send pan 2" : "send pan 1", s->pan_automation[p]);
 				}
 				print_automation("volume", m->volume_automation);
 				print_automation("mute", m->mute_automation);
